@@ -851,6 +851,8 @@
       <div class="drive-actions">
         <button id="btnDriveControls">Controls</button>
         <button id="btnDriveSettings">Settings</button>
+        <button id="btnDriveGearDown" title="Decrease Speed Gear">Gear -</button>
+        <button id="btnDriveGearUp" title="Increase Speed Gear">Gear +</button>
         <button id="btnDriveTakeoff" class="primary">Takeoff</button>
         <button id="btnDriveLand">Land</button>
         <button id="btnDriveStop" class="danger">E-Stop</button>
@@ -990,9 +992,12 @@
   </div>
 
   <script>
-    // Exact DataType & DeviceType IDs from codrone_edu.protocol
+    // Verified DataType, DeviceType, CommandType, FlightEvent & ModeFlight IDs
     const DT = {
+      ACK: 0x02,
+      ERROR: 0x03,
       REQUEST: 0x04,
+      MESSAGE: 0x05,
       CONTROL: 0x10,
       COMMAND: 0x11,
       LIGHT_MANUAL: 0x20,
@@ -1010,9 +1015,43 @@
     };
 
     const DEV = {
+      NONE: 0x00,
       DRONE: 0x10,
       CONTROLLER: 0x20,
       BASE: 0x70
+    };
+
+    const CMD = {
+      NONE: 0x00,
+      CLEAR_TRIM: 0x06,
+      FLIGHT_EVENT: 0x07
+    };
+
+    const FLIGHT_EVENT = {
+      NONE: 0x00,
+      STOP: 0x10,
+      TAKE_OFF: 0x11,
+      LANDING: 0x12,
+      REVERSE: 0x13,
+      FLIP_FRONT: 0x14,
+      FLIP_REAR: 0x15,
+      FLIP_LEFT: 0x16,
+      FLIP_RIGHT: 0x17
+    };
+
+    const MODE_FLIGHT = {
+      0x00: 'NONE',
+      0x10: 'READY',
+      0x11: 'START',
+      0x12: 'TAKEOFF',
+      0x13: 'FLIGHT',
+      0x14: 'LANDING',
+      0x15: 'FLIP',
+      0x16: 'REVERSE',
+      0x20: 'STOP',
+      0x30: 'ACCIDENT',
+      0x31: 'ERROR',
+      0x40: 'TEST'
     };
 
     const W = 128, H = 64;
@@ -1097,7 +1136,8 @@
     let writer = null;
     let reader = null;
     let keepReading = false;
-    let rxBuffer = [];
+    let rxBuf = [];
+    let txChain = Promise.resolve();
 
     const dotEl = document.getElementById('dot');
     const driveDotEl = document.getElementById('driveDot');
@@ -1590,84 +1630,148 @@ drone.close()
       }
     }
 
+    // CRC16-CCITT (poly 0x1021, init 0)
     function crc16(buf, init = 0) {
       let crc = init;
       for (let i = 0; i < buf.length; i++) {
         crc ^= (buf[i] << 8);
         for (let b = 0; b < 8; b++) {
-          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+          crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xffff) : ((crc << 1) & 0xffff);
         }
       }
       return crc;
     }
 
-    async function sendPacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.CONTROLLER) {
-      if (!writer) return;
+    // Serialized async write queue so polling and commands never collide
+    function queuePacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.DRONE, delayMs = 12) {
+      if (!writer) return Promise.resolve();
       const header = new Uint8Array([dataType, payload.length, from_, to_]);
       const crc = crc16(payload, crc16(header, 0));
 
-      const frame = new Uint8Array(2 + header.length + payload.length + 2);
+      const frame = new Uint8Array(6 + payload.length + 2);
       frame[0] = 0x0A;
       frame[1] = 0x55;
       frame.set(header, 2);
-      frame.set(payload, 2 + header.length);
+      frame.set(payload, 6);
       frame[frame.length - 2] = crc & 0xff;
       frame[frame.length - 1] = (crc >> 8) & 0xff;
-      await writer.write(frame);
+
+      txChain = txChain
+        .then(async () => {
+          if (!writer) return;
+          await writer.write(frame);
+          if (delayMs > 0) await new Promise(r => setTimeout(r, delayMs));
+        })
+        .catch((err) => {
+          console.error('TX error:', err);
+        });
+      return txChain;
     }
 
-    // Exact struct parsers matching codrone_edu.protocol
-    function parseIncomingFrame(frame) {
-      if (frame.length < 8) return;
-      const dataType = frame[2];
-      const len = frame[3];
-      const payload = frame.slice(6, 6 + len);
-      if (payload.length !== len) return;
-      const dv = new DataView(new Uint8Array(payload).buffer);
+    function sendCommand(commandType, option, to_ = DEV.DRONE) {
+      const payload = new Uint8Array([commandType & 0xff, option & 0xff]);
+      driveState.txCount++;
+      return queuePacket(DT.COMMAND, payload, DEV.BASE, to_, 15);
+    }
 
+    // Strict buffered frame parser with CRC16 validation
+    function pushSerialChunk(chunkUint8) {
+      for (let i = 0; i < chunkUint8.length; i++) rxBuf.push(chunkUint8[i]);
+
+      while (rxBuf.length >= 8) {
+        if (rxBuf[0] !== 0x0A || rxBuf[1] !== 0x55) {
+          rxBuf.shift();
+          continue;
+        }
+
+        const dataType = rxBuf[2];
+        const length = rxBuf[3];
+        const from_ = rxBuf[4];
+        const to_ = rxBuf[5];
+        const frameLen = 6 + length + 2;
+
+        if (length > 240) {
+          rxBuf.shift();
+          continue;
+        }
+        if (rxBuf.length < frameLen) break;
+
+        const header = new Uint8Array([dataType, length, from_, to_]);
+        const payload = new Uint8Array(rxBuf.slice(6, 6 + length));
+        const rxCrc = rxBuf[6 + length] | (rxBuf[6 + length + 1] << 8);
+        const calcCrc = crc16(payload, crc16(header, 0));
+
+        if (rxCrc !== calcCrc) {
+          driveState.crcBad++;
+          rxBuf.shift();
+          continue;
+        }
+
+        rxBuf.splice(0, frameLen);
+        handleValidPacket(dataType, payload);
+      }
+    }
+
+    function handleValidPacket(dataType, payload) {
+      const v = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
       driveState.lastRxMs = Date.now();
       driveState.rxCount++;
 
-      if (dataType === DT.STATE && len === 8) {
-        // State: <BBBBBBBB -> modeSystem, modeFlight, modeControlFlight, modeMovement, headless, controlSpeed, sensorOrientation, battery
-        const flightModes = ['NONE', 'READY', 'TAKEOFF', 'FLIGHT', 'FLIP', 'STOP', 'LANDING', 'REVERSE', 'ACCIDENT', 'ERROR'];
-        const mf = dv.getUint8(1);
-        driveState.flight = flightModes[mf] || `MODE_${mf}`;
-        driveState.controlSpeed = dv.getUint8(5);
-        driveState.battery = dv.getUint8(7);
-      } else if (dataType === DT.ATTITUDE && len === 6) {
-        // Attitude: <hhh -> roll, pitch, yaw
-        driveState.rollAngle = dv.getInt16(0, true);
-        driveState.pitchAngle = dv.getInt16(2, true);
-        driveState.yawAngle = dv.getInt16(4, true);
-      } else if (dataType === DT.POSITION && len === 12) {
-        // Position: <fff -> x, y, z
-        driveState.vx = Number(dv.getFloat32(0, true).toFixed(2));
-        driveState.vy = Number(dv.getFloat32(4, true).toFixed(2));
-        driveState.vz = Number(dv.getFloat32(8, true).toFixed(2));
-      } else if (dataType === DT.ALTITUDE && len === 16) {
-        // Altitude: <ffff -> temperature, pressure, altitude, rangeHeight
-        driveState.temp = dv.getFloat32(0, true);
-        driveState.pressure = dv.getFloat32(4, true);
-        driveState.alt = dv.getFloat32(8, true);
-        driveState.bottomRange = Math.round(dv.getFloat32(12, true) * 100);
-      } else if (dataType === DT.MOTION && len === 18) {
-        // Motion: <hhhhhhhhh -> accelX,Y,Z, gyroRoll,Pitch,Yaw, angleRoll,Pitch,Yaw
-        driveState.rollAngle = dv.getInt16(12, true);
-        driveState.pitchAngle = dv.getInt16(14, true);
-        driveState.yawAngle = dv.getInt16(16, true);
-      } else if (dataType === DT.RANGE && len === 12) {
-        // Range: <hhhhhh -> left, front, right, rear, top, bottom (mm)
-        const frontMm = dv.getInt16(2, true);
-        const bottomMm = dv.getInt16(10, true);
-        driveState.frontRange = Math.round(frontMm / 10);
-        driveState.bottomRange = Math.round(bottomMm / 10);
-      } else if (dataType === DT.TRIM && len === 8) {
-        // Trim: <hhhh -> roll, pitch, yaw, throttle
-        driveState.trimRoll = dv.getInt16(0, true);
-        driveState.trimPitch = dv.getInt16(2, true);
-      } else if (dataType === DT.BATTERY && len >= 1) {
-        driveState.battery = dv.getUint8(len - 1);
+      if (dataType === DT.STATE && payload.length === 8) {
+        const mf = v.getUint8(1);
+        driveState.flight = MODE_FLIGHT[mf] || `MODE_${mf.toString(16)}`;
+        driveState.droneSpeed = v.getUint8(5);
+        const bat = v.getUint8(7);
+        if (bat <= 100) driveState.battery = bat;
+      } else if (dataType === DT.ATTITUDE && payload.length === 6) {
+        driveState.rollAngle = v.getInt16(0, true);
+        driveState.pitchAngle = v.getInt16(2, true);
+        driveState.yawAngle = v.getInt16(4, true);
+      } else if (dataType === DT.POSITION && payload.length === 12) {
+        const px = v.getFloat32(0, true);
+        const py = v.getFloat32(4, true);
+        const pz = v.getFloat32(8, true);
+        if (Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz)) {
+          driveState.vx = px;
+          driveState.vy = py;
+          driveState.vz = pz;
+        }
+      } else if (dataType === DT.ALTITUDE && payload.length === 16) {
+        const temp = v.getFloat32(0, true);
+        const pressure = v.getFloat32(4, true);
+        const alt = v.getFloat32(8, true);
+        const rangeH = v.getFloat32(12, true);
+
+        if (Number.isFinite(pressure) && pressure >= 30000 && pressure <= 120000) {
+          driveState.pressure = pressure;
+        }
+        if (Number.isFinite(temp) && temp > -40 && temp < 100) {
+          driveState.temp = temp;
+        }
+        if (Number.isFinite(alt) && Math.abs(alt) < 500) {
+          driveState.baroAlt = alt;
+        }
+        if (Number.isFinite(rangeH) && rangeH >= -1 && rangeH < 50) {
+          driveState.alt = Math.max(0, rangeH);
+        }
+      } else if (dataType === DT.MOTION && payload.length === 18) {
+        driveState.rollAngle = v.getInt16(12, true);
+        driveState.pitchAngle = v.getInt16(14, true);
+        driveState.yawAngle = v.getInt16(16, true);
+      } else if (dataType === DT.RANGE && payload.length === 12) {
+        const frontMm = v.getInt16(2, true);
+        const bottomMm = v.getInt16(10, true);
+        if (frontMm >= 0 && frontMm < 10000) driveState.frontRange = Math.round(frontMm / 10);
+        if (bottomMm >= 0 && bottomMm < 10000) {
+          driveState.bottomRange = Math.round(bottomMm / 10);
+          driveState.alt = bottomMm / 1000;
+        }
+      } else if (dataType === DT.TRIM && payload.length === 8) {
+        driveState.trimRoll = v.getInt16(0, true);
+        driveState.trimPitch = v.getInt16(2, true);
+      } else if (dataType === DT.BATTERY && payload.length >= 1) {
+        const bat = v.getUint8(payload.length - 1);
+        if (bat <= 100) driveState.battery = bat;
       }
     }
 
@@ -1680,23 +1784,7 @@ drone.close()
         while (keepReading) {
           const { value, done } = await reader.read();
           if (done) break;
-          if (value) {
-            for (let i = 0; i < value.length; i++) rxBuffer.push(value[i]);
-            while (rxBuffer.length >= 8) {
-              const start = rxBuffer.findIndex((b, idx) => b === 0x0A && rxBuffer[idx + 1] === 0x55);
-              if (start === -1) {
-                rxBuffer = [];
-                break;
-              }
-              if (start > 0) rxBuffer.splice(0, start);
-              if (rxBuffer.length < 4) break;
-              const payloadLen = rxBuffer[3];
-              const frameLen = 2 + 4 + payloadLen + 2;
-              if (rxBuffer.length < frameLen) break;
-              const frame = rxBuffer.splice(0, frameLen);
-              parseIncomingFrame(frame);
-            }
-          }
+          if (value && value.length) pushSerialChunk(value);
         }
       } catch (err) {
         if (keepReading) log('RX stopped: ' + err.message);
@@ -1717,6 +1805,11 @@ drone.close()
         port = await navigator.serial.requestPort();
         await port.open({ baudRate: 57600 });
         writer = port.writable.getWriter();
+        rxBuf = [];
+        driveState.rxCount = 0;
+        driveState.crcBad = 0;
+        driveState.txCount = 0;
+        driveState.lastRxMs = 0;
         setConnectedUI(true);
         driveState.flight = 'READY';
         startSerialReader();
@@ -1745,27 +1838,22 @@ drone.close()
       } catch (err) {
         log(err.message);
       }
-      rxBuffer = [];
+      rxBuf = [];
       setConnectedUI(false);
       log('Disconnected.');
     });
 
     btnClearDevice.addEventListener('click', async () => {
       if (!writer) return;
-      try {
-        await sendPacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER);
-        log('Erased.');
-      } catch (err) {
-        log(err.message);
-      }
+      await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 20);
+      log('Erased.');
     });
 
     async function sendDrawingToDevice() {
       if (!writer) return;
       try {
         btnDrawDevice.disabled = true;
-        await sendPacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER);
-        await new Promise(r => setTimeout(r, 80));
+        await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 80);
 
         const pts = getCompositePoints();
         log(`Sending ${pts.length} px...`);
@@ -1776,10 +1864,8 @@ drone.close()
             y & 0xff, (y >> 8) & 0xff,
             0
           ]);
-          await sendPacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER);
-          await new Promise(r => setTimeout(r, 3));
-          await sendPacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER);
-          await new Promise(r => setTimeout(r, 5));
+          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 3);
+          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 5);
         }
         log(`Sent ${pts.length} px.`);
       } catch (err) {
@@ -1862,7 +1948,7 @@ drone.close()
     const ALL_DATA_SCREENS = [
       { id: 'state', label: 'Flight State' },
       { id: 'battery', label: 'Battery' },
-      { id: 'altitude', label: 'Altitude' },
+      { id: 'altitude', label: 'Height / Alt' },
       { id: 'velocity', label: 'Position (X/Y/Z)' },
       { id: 'angle', label: 'Attitude (R/P/Y)' },
       { id: 'range', label: 'Range (F / B)' },
@@ -1895,19 +1981,21 @@ drone.close()
 
     const driveState = {
       flight: 'OFFLINE',
-      controlSpeed: 0,
+      droneSpeed: 0,
       battery: 0,
       alt: 0.0,
+      baroAlt: 0.0,
       vx: 0, vy: 0, vz: 0,
       rollAngle: 0, pitchAngle: 0, yawAngle: 0,
       frontRange: 0, bottomRange: 0,
       temp: 0.0,
       pressure: 0.0,
-      gear: 2, // 1=50%, 2=75%, 3=100%
+      gear: 2,
       trimRoll: 0, trimPitch: 0,
       ledIdx: 0,
       txCount: 0,
       rxCount: 0,
+      crcBad: 0,
       lastRxMs: 0,
       rollCmd: 0, pitchCmd: 0, yawCmd: 0, throttleCmd: 0
     };
@@ -1969,16 +2057,18 @@ drone.close()
       const isLive = Boolean(writer && port && port.readable);
       const gearPct = driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100;
       const rxAge = driveState.lastRxMs ? `${Math.max(0, Math.round((Date.now() - driveState.lastRxMs) / 1000))}s ago` : 'no RX';
+      const baroText = driveState.pressure > 0 ? `${(driveState.pressure / 100).toFixed(1)} hPa` : '-- hPa';
+      const tempText = driveState.pressure > 0 ? `${driveState.temp.toFixed(1)} °C` : '-- °C';
 
       setVal('state', isLive ? driveState.flight : 'OFFLINE', `CMD R:${driveState.rollCmd} P:${driveState.pitchCmd}`);
-      setVal('battery', `${Math.round(driveState.battery)}%`, driveState.lastRxMs ? (driveState.battery > 20 ? 'Nominal' : 'Low') : 'No data');
-      setVal('altitude', `${driveState.alt.toFixed(2)} m`, `T:${driveState.throttleCmd}`);
-      setVal('velocity', `${driveState.vx.toFixed(2)} / ${driveState.vy.toFixed(2)}`, `z ${driveState.vz.toFixed(2)}`);
+      setVal('battery', driveState.lastRxMs ? `${Math.round(driveState.battery)}%` : '--%', driveState.lastRxMs ? (driveState.battery > 20 ? 'Nominal' : 'Low') : 'Waiting');
+      setVal('altitude', `${driveState.alt.toFixed(2)} m`, `Baro ${driveState.baroAlt.toFixed(1)} m`);
+      setVal('velocity', `${driveState.vx.toFixed(2)} / ${driveState.vy.toFixed(2)}`, `z ${driveState.vz.toFixed(2)} m`);
       setVal('angle', `${driveState.rollAngle}° / ${driveState.pitchAngle}°`, `Yaw ${driveState.yawAngle}°`);
       setVal('range', `${driveState.bottomRange} cm`, `Front ${driveState.frontRange} cm`);
-      setVal('temp', `${driveState.temp.toFixed(1)} °C`, 'Internal');
-      setVal('pressure', `${driveState.pressure.toFixed(1)} hPa`, 'Baro');
-      setVal('link', isLive ? 'CONNECTED' : 'DISCONNECTED', isLive ? `TX ${driveState.txCount} • RX ${driveState.rxCount} (${rxAge})` : 'Serial closed');
+      setVal('temp', tempText, 'Internal');
+      setVal('pressure', baroText, driveState.pressure > 0 ? `${Math.round(driveState.pressure)} Pa` : 'Baro');
+      setVal('link', isLive ? 'CONNECTED' : 'DISCONNECTED', isLive ? `TX ${driveState.txCount} • RX ${driveState.rxCount} • CRC! ${driveState.crcBad} (${rxAge})` : 'Serial closed');
       setVal('trim', `G${driveState.gear} (${gearPct}%)`, `Trim R:${driveState.trimRoll} P:${driveState.trimPitch}`);
 
       document.getElementById('leftReadout').textContent = `T: ${driveState.throttleCmd} | Y: ${driveState.yawCmd}`;
@@ -2076,8 +2166,8 @@ drone.close()
     function sendControlFrame(roll, pitch, yaw, throttle) {
       if (!writer) return;
       const toByte = v => (Math.max(-100, Math.min(100, Math.round(v))) & 0xff);
-      sendPacket(DT.CONTROL, new Uint8Array([toByte(roll), toByte(pitch), toByte(yaw), toByte(throttle)]), DEV.BASE, DEV.DRONE).catch(() => {});
       driveState.txCount++;
+      queuePacket(DT.CONTROL, new Uint8Array([toByte(roll), toByte(pitch), toByte(yaw), toByte(throttle)]), DEV.BASE, DEV.DRONE, 8);
     }
 
     function pollTelemetry() {
@@ -2085,73 +2175,77 @@ drone.close()
       const targets = [DT.STATE, DT.ALTITUDE, DT.RANGE, DT.ATTITUDE, DT.POSITION, DT.MOTION];
       const dt = targets[pollIdx % targets.length];
       pollIdx++;
-      sendPacket(DT.REQUEST, new Uint8Array([dt]), DEV.BASE, DEV.DRONE).catch(() => {});
       driveState.txCount++;
+      queuePacket(DT.REQUEST, new Uint8Array([dt]), DEV.BASE, DEV.DRONE, 15);
+    }
+
+    function sendTrim() {
+      const buf = new ArrayBuffer(8);
+      const dv = new DataView(buf);
+      dv.setInt16(0, driveState.trimRoll, true);
+      dv.setInt16(2, driveState.trimPitch, true);
+      driveState.txCount++;
+      queuePacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE, 15);
     }
 
     function triggerFlightAction(action) {
       if (!inDriveMode) return;
       if (action === 'takeoff') {
         driveState.flight = 'TAKEOFF';
-        sendPacket(DT.COMMAND, new Uint8Array([0x11, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendCommand(CMD.FLIGHT_EVENT, FLIGHT_EVENT.TAKE_OFF, DEV.DRONE);
         log('Takeoff command sent.');
       } else if (action === 'land') {
         driveState.flight = 'LANDING';
-        sendPacket(DT.COMMAND, new Uint8Array([0x12, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendCommand(CMD.FLIGHT_EVENT, FLIGHT_EVENT.LANDING, DEV.DRONE);
         log('Land command sent.');
       } else if (action === 'estop') {
         driveState.flight = 'STOP';
         driveState.rollCmd = driveState.pitchCmd = driveState.yawCmd = driveState.throttleCmd = 0;
-        sendPacket(DT.COMMAND, new Uint8Array([0x13, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendCommand(CMD.FLIGHT_EVENT, FLIGHT_EVENT.STOP, DEV.DRONE);
         log('Emergency stop sent.');
       } else if (action === 'hover') {
         driveState.rollCmd = driveState.pitchCmd = driveState.yawCmd = driveState.throttleCmd = 0;
         sendControlFrame(0, 0, 0, 0);
         log('Hovering.');
       } else if (action === 'flip') {
-        sendPacket(DT.COMMAND, new Uint8Array([0x14, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendCommand(CMD.FLIGHT_EVENT, FLIGHT_EVENT.FLIP_REAR, DEV.DRONE);
         log('Flip command sent.');
       } else if (action === 'speedUp') {
-        driveState.gear = Math.min(3, driveState.gear + 1);
+        driveState.gear = driveState.gear >= 3 ? 3 : driveState.gear + 1;
         log(`Speed Gear: G${driveState.gear} (${driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100}%)`);
       } else if (action === 'speedDown') {
-        driveState.gear = Math.max(1, driveState.gear - 1);
+        driveState.gear = driveState.gear <= 1 ? 1 : driveState.gear - 1;
         log(`Speed Gear: G${driveState.gear} (${driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100}%)`);
       } else if (action === 'trimUp') {
         driveState.trimPitch = Math.min(20, driveState.trimPitch + 1);
-        const buf = new ArrayBuffer(8);
-        const dv = new DataView(buf);
-        dv.setInt16(0, driveState.trimRoll, true);
-        dv.setInt16(2, driveState.trimPitch, true);
-        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendTrim();
+        log(`Trim Pitch: ${driveState.trimPitch}`);
       } else if (action === 'trimDown') {
         driveState.trimPitch = Math.max(-20, driveState.trimPitch - 1);
-        const buf = new ArrayBuffer(8);
-        const dv = new DataView(buf);
-        dv.setInt16(0, driveState.trimRoll, true);
-        dv.setInt16(2, driveState.trimPitch, true);
-        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendTrim();
+        log(`Trim Pitch: ${driveState.trimPitch}`);
       } else if (action === 'trimLeft') {
         driveState.trimRoll = Math.max(-20, driveState.trimRoll - 1);
-        const buf = new ArrayBuffer(8);
-        const dv = new DataView(buf);
-        dv.setInt16(0, driveState.trimRoll, true);
-        dv.setInt16(2, driveState.trimPitch, true);
-        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendTrim();
+        log(`Trim Roll: ${driveState.trimRoll}`);
       } else if (action === 'trimRight') {
         driveState.trimRoll = Math.min(20, driveState.trimRoll + 1);
-        const buf = new ArrayBuffer(8);
-        const dv = new DataView(buf);
-        dv.setInt16(0, driveState.trimRoll, true);
-        dv.setInt16(2, driveState.trimPitch, true);
-        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+        sendTrim();
+        log(`Trim Roll: ${driveState.trimRoll}`);
       } else if (action === 'buzzer') {
-        sendPacket(DT.BUZZER, new Uint8Array([1, 200, 0]), DEV.BASE, DEV.CONTROLLER).catch(() => {});
+        const buf = new ArrayBuffer(5);
+        const dv = new DataView(buf);
+        dv.setUint8(0, 2);
+        dv.setUint16(1, 440, true);
+        dv.setUint16(3, 180, true);
+        driveState.txCount++;
+        queuePacket(DT.BUZZER, new Uint8Array(buf), DEV.BASE, DEV.CONTROLLER, 15);
         log('Buzzer beep.');
       } else if (action === 'ledCycle') {
         driveState.ledIdx = (driveState.ledIdx + 1) % 4;
         const colors = [[255,0,0],[0,255,0],[0,140,255],[255,180,0]][driveState.ledIdx];
-        sendPacket(DT.LIGHT_MANUAL, new Uint8Array([colors[0], colors[1], colors[2], 100]), DEV.BASE, DEV.CONTROLLER).catch(() => {});
+        driveState.txCount++;
+        queuePacket(DT.LIGHT_MANUAL, new Uint8Array([0x01, 100, colors[0], colors[1], colors[2]]), DEV.BASE, DEV.CONTROLLER, 15);
         log('LED color cycled.');
       }
       refreshTelemetryUI();
@@ -2176,6 +2270,73 @@ drone.close()
       refreshTelemetryUI();
     }
 
+
+    // Driving Mode LCD screen: split into text header + lock body + animated shackle
+    const DRIVE_LCD_TEXT_RECTS = [[12, 7, 17, 7], [20, 7, 20, 7], [25, 7, 26, 7], [31, 7, 32, 7], [40, 7, 41, 7], [44, 7, 45, 7], [48, 7, 51, 7], [54, 7, 58, 7], [62, 7, 66, 7], [77, 7, 78, 7], [84, 7, 87, 7], [89, 7, 95, 7], [97, 7, 101, 7], [103, 7, 104, 7], [108, 7, 109, 7], [111, 7, 115, 7], [12, 8, 13, 8], [20, 8, 20, 8], [26, 8, 27, 8], [30, 8, 31, 8], [40, 8, 41, 8], [44, 8, 45, 8], [47, 8, 48, 8], [51, 8, 52, 8], [54, 8, 55, 8], [58, 8, 59, 8], [62, 8, 62, 8], [77, 8, 79, 8], [82, 8, 84, 8], [92, 8, 92, 8], [99, 8, 99, 8], [103, 8, 104, 8], [108, 8, 109, 8], [111, 8, 112, 8], [12, 9, 13, 9], [20, 9, 20, 9], [27, 9, 27, 9], [30, 9, 30, 9], [40, 9, 41, 9], [43, 9, 45, 9], [47, 9, 47, 9], [52, 9, 55, 9], [59, 9, 59, 9], [62, 9, 62, 9], [76, 9, 79, 9], [82, 9, 83, 9], [92, 9, 92, 9], [99, 9, 99, 9], [103, 9, 104, 9], [108, 9, 108, 9], [111, 9, 112, 9], [12, 10, 16, 10], [20, 10, 20, 10], [27, 10, 30, 10], [40, 10, 43, 10], [45, 10, 47, 10], [52, 10, 55, 10], [59, 10, 59, 10], [62, 10, 66, 10], [76, 10, 76, 10], [79, 10, 79, 10], [82, 10, 83, 10], [92, 10, 92, 10], [99, 10, 99, 10], [104, 10, 105, 10], [107, 10, 108, 10], [111, 10, 115, 10], [12, 11, 13, 11], [20, 11, 20, 11], [28, 11, 29, 11], [34, 11, 37, 11], [40, 11, 40, 11], [42, 11, 43, 11], [45, 11, 47, 11], [52, 11, 55, 11], [59, 11, 59, 11], [62, 11, 62, 11], [75, 11, 76, 11], [79, 11, 80, 11], [82, 11, 83, 11], [92, 11, 92, 11], [99, 11, 99, 11], [104, 11, 105, 11], [107, 11, 108, 11], [111, 11, 112, 11], [12, 12, 13, 12], [20, 12, 20, 12], [28, 12, 29, 12], [39, 12, 40, 12], [45, 12, 45, 12], [47, 12, 47, 12], [52, 12, 55, 12], [59, 12, 59, 12], [62, 12, 62, 12], [75, 12, 80, 12], [82, 12, 83, 12], [92, 12, 92, 12], [99, 12, 99, 12], [105, 12, 107, 12], [111, 12, 112, 12], [12, 13, 13, 13], [20, 13, 20, 13], [28, 13, 29, 13], [39, 13, 40, 13], [45, 13, 45, 13], [47, 13, 48, 13], [51, 13, 52, 13], [54, 13, 55, 13], [58, 13, 59, 13], [62, 13, 62, 13], [75, 13, 75, 13], [80, 13, 80, 13], [82, 13, 83, 13], [92, 13, 92, 13], [99, 13, 99, 13], [105, 13, 107, 13], [111, 13, 112, 13], [12, 14, 13, 14], [20, 14, 24, 14], [28, 14, 29, 14], [39, 14, 40, 14], [45, 14, 45, 14], [48, 14, 51, 14], [54, 14, 58, 14], [62, 14, 66, 14], [74, 14, 75, 14], [80, 14, 81, 14], [83, 14, 87, 14], [92, 14, 92, 14], [97, 14, 101, 14], [105, 14, 107, 14], [111, 14, 115, 14]];
+    const DRIVE_LCD_LOCK_BODY = [[54, 35, 73, 35], [54, 36, 73, 36], [54, 37, 73, 37], [54, 38, 73, 38], [54, 39, 59, 39], [64, 39, 73, 39], [54, 40, 59, 40], [64, 40, 73, 40], [54, 41, 59, 41], [64, 41, 73, 41], [54, 42, 59, 42], [64, 42, 73, 42], [54, 43, 61, 43], [64, 43, 73, 43], [54, 44, 61, 44], [64, 44, 73, 44], [54, 45, 73, 45], [54, 46, 73, 46], [54, 47, 73, 47], [54, 48, 73, 48]];
+    const DRIVE_LCD_SHACKLE = [[58, 27, 69, 27], [58, 28, 69, 28], [56, 29, 59, 29], [68, 29, 71, 29], [56, 30, 59, 30], [68, 30, 71, 30], [56, 31, 59, 31], [68, 31, 71, 31], [56, 32, 59, 32], [68, 32, 71, 32], [56, 33, 59, 33], [68, 33, 71, 33], [56, 34, 59, 34], [68, 34, 71, 34]];
+
+    let lockAnimId = 0;
+
+    async function drawRectList(rects, colorByte = 0, dy = 0, delayMs = 2, guardId = null) {
+      for (const [x1, y1, x2, y2] of rects) {
+        for (let y = y1 + dy; y <= y2 + dy; y++) {
+          if (y < 0 || y >= H) continue;
+          for (let x = x1; x <= x2; x++) {
+            if (!writer || (guardId !== null && guardId !== lockAnimId)) return false;
+            const payload = new Uint8Array([
+              x & 0xff, (x >> 8) & 0xff,
+              y & 0xff, (y >> 8) & 0xff,
+              colorByte
+            ]);
+            await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, delayMs);
+          }
+        }
+      }
+      return true;
+    }
+
+    async function drawDriveModeScreen() {
+      if (!writer) return;
+      const myId = ++lockAnimId;
+      log('Drawing Driving Mode screen (text + closing lock)...');
+      await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 50);
+
+      // 1) Draw text header first
+      if (!(await drawRectList(DRIVE_LCD_TEXT_RECTS, 0, 0, 1, myId))) return;
+      // 2) Draw lock body
+      if (!(await drawRectList(DRIVE_LCD_LOCK_BODY, 0, 0, 1, myId))) return;
+
+      // 3) Animate shackle (lakat) closing from raised (dy = -4) down to closed (dy = 0)
+      const offsets = [-4, -2, 0];
+      for (let i = 0; i < offsets.length; i++) {
+        if (i > 0) {
+          // Erase previous shackle frame (colorByte = 1)
+          if (!(await drawRectList(DRIVE_LCD_SHACKLE, 1, offsets[i - 1], 0, myId))) return;
+        }
+        if (!(await drawRectList(DRIVE_LCD_SHACKLE, 0, offsets[i], 1, myId))) return;
+        await new Promise(r => setTimeout(r, 120));
+      }
+      if (myId === lockAnimId && writer) log('Driving Mode locked on controller LCD.');
+    }
+
+    async function clearDriveModeScreen() {
+      if (!writer) return;
+      const myId = ++lockAnimId;
+      log('Unlocking Driving Mode screen...');
+      // Animate shackle (lakat) opening from closed (dy = 0) up to open (dy = -4)
+      const offsets = [0, -2, -4];
+      for (let i = 1; i < offsets.length; i++) {
+        if (!(await drawRectList(DRIVE_LCD_SHACKLE, 1, offsets[i - 1], 0, myId))) return;
+        if (!(await drawRectList(DRIVE_LCD_SHACKLE, 0, offsets[i], 1, myId))) return;
+        await new Promise(r => setTimeout(r, 120));
+      }
+      if (myId === lockAnimId && writer) {
+        await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
+        log('Driving Mode screen cleared.');
+      }
+    }
+
     function enterDrivingMode() {
       if (!writer) return;
       inDriveMode = true;
@@ -2184,10 +2345,11 @@ drone.close()
       renderDriveGrid();
       renderControlsPopup();
       driveControlsDrawer.classList.add('open');
-      driveLoop = setInterval(driveTick, 50);
-      pollLoop = setInterval(pollTelemetry, 160);
+      driveLoop = setInterval(driveTick, 60);
+      pollLoop = setInterval(pollTelemetry, 180);
       telemetryLoop = setInterval(refreshTelemetryUI, 200);
       log('Entered Driving Mode [BETA].');
+      drawDriveModeScreen();
     }
 
     function exitDrivingMode() {
@@ -2200,6 +2362,7 @@ drone.close()
       editorView.classList.remove('hidden');
       driveControlsDrawer.classList.remove('open');
       driveSettingsDrawer.classList.remove('open');
+      clearDriveModeScreen();
       log('Exited Driving Mode.');
     }
 
@@ -2241,6 +2404,8 @@ drone.close()
       refreshTelemetryUI();
     });
 
+    document.getElementById('btnDriveGearUp').addEventListener('click', () => triggerFlightAction('speedUp'));
+    document.getElementById('btnDriveGearDown').addEventListener('click', () => triggerFlightAction('speedDown'));
     document.getElementById('btnDriveTakeoff').addEventListener('click', () => triggerFlightAction('takeoff'));
     document.getElementById('btnDriveLand').addEventListener('click', () => triggerFlightAction('land'));
     document.getElementById('btnDriveStop').addEventListener('click', () => triggerFlightAction('estop'));
@@ -2260,7 +2425,7 @@ drone.close()
       if (!inDriveMode || driveSettingsDrawer.classList.contains('open')) return;
       if (Object.values(keybinds).includes(e.code)) e.preventDefault();
 
-      if (!heldKeys.has(e.code)) {
+      if (!e.repeat && !heldKeys.has(e.code)) {
         for (const [action, code] of Object.entries(keybinds)) {
           if (code === e.code && !['throttleUp','throttleDown','yawLeft','yawRight','pitchForward','pitchBack','rollLeft','rollRight'].includes(action)) {
             triggerFlightAction(action);
@@ -2272,6 +2437,10 @@ drone.close()
 
     window.addEventListener('keyup', (e) => {
       heldKeys.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      heldKeys.clear();
     });
 
     render();
