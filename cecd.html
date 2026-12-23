@@ -16,6 +16,9 @@
       --accent: #dbe9f4;
       --accent-ink: #0f1b26;
       --danger: #c45454;
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-line: rgba(245, 158, 11, 0.45);
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
@@ -132,6 +135,18 @@
     button.danger:hover:not(:disabled) {
       border-color: var(--danger);
       color: #f29494;
+    }
+
+    button.warn-btn {
+      background: var(--warn);
+      color: #141008;
+      border-color: var(--warn);
+      font-weight: 600;
+    }
+
+    button.warn-btn:hover:not(:disabled) {
+      background: #fbbf24;
+      border-color: #fbbf24;
     }
 
     input[type="text"] {
@@ -316,6 +331,10 @@
       max-height: 88vh;
     }
 
+    .drawer-box.compact {
+      max-width: 420px;
+    }
+
     .drawer-head {
       display: flex;
       align-items: center;
@@ -326,6 +345,60 @@
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
+    }
+
+    .drawer-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .warn-callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      border-radius: 3px;
+      color: #fcd34d;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .warn-icon {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      background: var(--warn);
+      color: #141008;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+      margin-top: 1px;
+    }
+
+    .drawer-note {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .drawer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
     }
 
     .lib-tabs {
@@ -534,6 +607,25 @@
         </div>
       </div>
       <textarea id="codeOut" readonly></textarea>
+    </div>
+  </div>
+
+  <div id="sendWarningDrawer" class="drawer">
+    <div class="drawer-box compact">
+      <div class="drawer-head">
+        <span style="color: var(--warn);">Warning</span>
+      </div>
+      <div class="drawer-body">
+        <div class="warn-callout">
+          <div class="warn-icon">!</div>
+          <div>Please stay on the site until the image is fully drawn.</div>
+        </div>
+        <p class="drawer-note">Leaving or refreshing this tab while sending pixels over serial can interrupt the drawing on the controller LCD.</p>
+      </div>
+      <div class="drawer-foot">
+        <button id="btnCancelSend">Cancel</button>
+        <button id="btnConfirmSend" class="warn-btn">Send Drawing</button>
+      </div>
     </div>
   </div>
 
@@ -1108,6 +1200,7 @@
     const btnClearDevice = document.getElementById('btnClearDevice');
     const pyDrawer = document.getElementById('pyDrawer');
     const libDrawer = document.getElementById('libDrawer');
+    const sendWarningDrawer = document.getElementById('sendWarningDrawer');
     const libGrid = document.getElementById('libGrid');
 
     function log(msg) {
@@ -1629,7 +1722,7 @@ drone.close()
       }
     });
 
-    btnDrawDevice.addEventListener('click', async () => {
+    async function sendDrawingToDevice() {
       if (!writer) return;
       try {
         btnDrawDevice.disabled = true;
@@ -1656,6 +1749,25 @@ drone.close()
       } finally {
         btnDrawDevice.disabled = !writer;
       }
+    }
+
+    function closeSendWarning() {
+      sendWarningDrawer.classList.remove('open');
+    }
+
+    btnDrawDevice.addEventListener('click', () => {
+      if (!writer) return;
+      sendWarningDrawer.classList.add('open');
+    });
+
+    document.getElementById('btnCancelSend').addEventListener('click', closeSendWarning);
+    sendWarningDrawer.addEventListener('click', (e) => {
+      if (e.target === sendWarningDrawer) closeSendWarning();
+    });
+
+    document.getElementById('btnConfirmSend').addEventListener('click', async () => {
+      closeSendWarning();
+      await sendDrawingToDevice();
     });
 
     render();
