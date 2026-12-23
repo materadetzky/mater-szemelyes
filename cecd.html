@@ -730,6 +730,112 @@
       outline: none;
     }
 
+
+    /* PROGRAMMING MODE VIEW */
+    #progView {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      padding: 14px;
+      gap: 10px;
+      background: radial-gradient(circle at 50% 20%, #161a20 0%, #0f1114 75%);
+    }
+
+    #progView.active {
+      display: flex;
+    }
+
+    .prog-editor-wrap {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #0b0d10;
+      overflow: hidden;
+    }
+
+    .prog-gutter {
+      width: 44px;
+      flex-shrink: 0;
+      padding: 12px 6px;
+      background: #111318;
+      border-right: 1px solid var(--line);
+      color: #566070;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      white-space: pre;
+    }
+
+    textarea#pyEditor {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #0b0d10;
+      color: #e4e8ee;
+      border: 0;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      resize: none;
+      outline: none;
+      tab-size: 4;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .prog-log-out {
+      width: 100%;
+      height: 300px;
+      background: #0b0d10;
+      color: #d6dee8;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      white-space: pre-wrap;
+      overflow: auto;
+    }
+
+    .prog-status-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .prog-status-pill.running {
+      border-color: var(--warn-line);
+      color: #fcd34d;
+      background: var(--warn-bg);
+    }
+
+    .prog-status-pill.ok {
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #86efac;
+      background: rgba(74, 222, 128, 0.12);
+    }
+
+    .prog-status-pill.err {
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+      background: rgba(248, 113, 113, 0.12);
+    }
+
     @media (max-width: 760px) {
       main { grid-template-columns: 1fr; }
       aside.tools {
@@ -757,6 +863,10 @@
     <div class="head-actions">
       <button id="btnDriveMode" disabled>
         <span>DRIVING MODE</span>
+        <span class="beta-tag">BETA</span>
+      </button>
+      <button id="btnProgMode">
+        <span>PROGRAMMING</span>
         <span class="beta-tag">BETA</span>
       </button>
       <span id="status" class="status-text">Offline</span>
@@ -891,6 +1001,39 @@
     </div>
   </section>
 
+  <section id="progView">
+    <div class="drive-bar">
+      <div class="brand">
+        <span id="progDot" class="dot on"></span>
+        <span>Programming</span>
+        <span class="beta-tag">BETA</span>
+        <span id="progStatusPill" class="prog-status-pill">READY</span>
+      </div>
+      <div class="drive-actions">
+        <button id="btnProgLoadSample">Load Sample</button>
+        <button id="btnProgOpenLog">Logs</button>
+        <button id="btnProgRun" class="primary">Run</button>
+        <button id="btnExitProg">Exit</button>
+      </div>
+    </div>
+
+    <div class="prog-editor-wrap">
+      <div id="pyGutter" class="prog-gutter">1</div>
+      <textarea id="pyEditor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">import time
+from codrone_edu.drone import *
+
+drone = Drone()
+drone.pair()
+
+print("Starting program...")
+drone.takeoff()
+time.sleep(2)
+drone.land()
+print("Done!")
+drone.close()</textarea>
+    </div>
+  </section>
+
   <footer>
     <span id="logLine">Ready.</span>
     <span id="pxCount">0 px</span>
@@ -991,7 +1134,26 @@
     </div>
   </div>
 
+  <!-- PROGRAMMING LOG POPUP (SAME STYLE X TO CLOSE) -->
+  <div id="progLogDrawer" class="drawer">
+    <div class="drawer-box" style="max-width: 620px;">
+      <div class="drawer-head">
+        <span>Program Log</span>
+        <button id="btnCloseProgLog" style="width:28px; padding:0;">X</button>
+      </div>
+      <div class="drawer-body">
+        <textarea id="progLogOut" class="prog-log-out" readonly placeholder="No output yet. Press Run to execute your Python script."></textarea>
+      </div>
+      <div class="drawer-foot">
+        <button id="btnCopyProgLog">Copy Log</button>
+        <button id="btnSaveLogFile">Save .log</button>
+        <button id="btnSaveTxtFile" class="primary">Save .txt</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // Verified DataType, DeviceType, CommandType, FlightEvent & ModeFlight IDs
     const DT = {
       ACK: 0x02,
       ERROR: 0x03,
@@ -1159,8 +1321,16 @@
     const btnDrawDevice = document.getElementById('btnDrawDevice');
     const btnClearDevice = document.getElementById('btnClearDevice');
     const btnDriveMode = document.getElementById('btnDriveMode');
+    const btnProgMode = document.getElementById('btnProgMode');
     const editorView = document.getElementById('editorView');
     const driveView = document.getElementById('driveView');
+    const progView = document.getElementById('progView');
+    const progDotEl = document.getElementById('progDot');
+    const progStatusPill = document.getElementById('progStatusPill');
+    const progLogDrawer = document.getElementById('progLogDrawer');
+    const progLogOut = document.getElementById('progLogOut');
+    const pyEditor = document.getElementById('pyEditor');
+    const pyGutter = document.getElementById('pyGutter');
     const pyDrawer = document.getElementById('pyDrawer');
     const libDrawer = document.getElementById('libDrawer');
     const sendWarningDrawer = document.getElementById('sendWarningDrawer');
@@ -1321,8 +1491,10 @@
       document.querySelectorAll('.tool').forEach(b => {
         b.classList.toggle('active', b.dataset.tool === t);
       });
+  
       render();
     }
+
 
     document.querySelectorAll('.tool').forEach(btn => {
       btn.addEventListener('click', () => selectTool(btn.dataset.tool));
@@ -1622,6 +1794,7 @@ drone.close()
       statusEl.textContent = connected ? 'Connected' : 'Offline';
       dotEl.classList.toggle('on', connected);
       driveDotEl.classList.toggle('on', connected);
+      progDotEl.classList.toggle('on', connected);
       if (!connected) {
         driveState.flight = 'OFFLINE';
         if (inDriveMode) exitDrivingMode();
@@ -1629,6 +1802,7 @@ drone.close()
       }
     }
 
+    // CRC16-CCITT (poly 0x1021, init 0)
     function crc16(buf, init = 0) {
       let crc = init;
       for (let i = 0; i < buf.length; i++) {
@@ -1640,7 +1814,8 @@ drone.close()
       return crc;
     }
 
-    function queuePacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.DRONE, delayMs = 10) {
+    // Serialized async write queue so polling and commands never collide
+    function queuePacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.DRONE, delayMs = 4) {
       if (!writer) return Promise.resolve();
       const header = new Uint8Array([dataType, payload.length, from_, to_]);
       const crc = crc16(payload, crc16(header, 0));
@@ -1671,6 +1846,7 @@ drone.close()
       return queuePacket(DT.COMMAND, payload, DEV.BASE, to_, 15);
     }
 
+    // Strict buffered frame parser with CRC16 validation
     function pushSerialChunk(chunkUint8) {
       for (let i = 0; i < chunkUint8.length; i++) rxBuf.push(chunkUint8[i]);
 
@@ -1860,7 +2036,8 @@ drone.close()
             y & 0xff, (y >> 8) & 0xff,
             0
           ]);
-          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 2);
+          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 3);
+          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 5);
         }
         log(`Sent ${pts.length} px.`);
       } catch (err) {
@@ -2265,7 +2442,8 @@ drone.close()
       refreshTelemetryUI();
     }
 
-    // Hinge-based lock LCD animation (diff-based so it doesn't flicker or stall)
+
+    // Hinge-based lock LCD animation + crisp 5x7 bitmap text for Driving & Programming modes
     const DRIVE_LCD_TEXT_RECTS = [[12,7,17,7],[20,7,20,7],[25,7,26,7],[31,7,32,7],[40,7,41,7],[44,7,45,7],[48,7,51,7],[54,7,58,7],[62,7,66,7],[77,7,78,7],[84,7,87,7],[89,7,95,7],[97,7,101,7],[103,7,104,7],[108,7,109,7],[111,7,115,7],[12,8,13,8],[20,8,20,8],[26,8,27,8],[30,8,31,8],[40,8,41,8],[44,8,45,8],[47,8,48,8],[51,8,52,8],[54,8,55,8],[58,8,59,8],[62,8,62,8],[77,8,79,8],[82,8,84,8],[92,8,92,8],[99,8,99,8],[103,8,104,8],[108,8,109,8],[111,8,112,8],[12,9,13,9],[20,9,20,9],[27,9,27,9],[30,9,30,9],[40,9,41,9],[43,9,45,9],[47,9,47,9],[52,9,55,9],[59,9,59,9],[62,9,62,9],[76,9,79,9],[82,9,83,9],[92,9,92,9],[99,9,99,9],[103,9,104,9],[108,9,108,9],[111,9,112,9],[12,10,16,10],[20,10,20,10],[27,10,30,10],[40,10,43,10],[45,10,47,10],[52,10,55,10],[59,10,59,10],[62,10,66,10],[76,10,76,10],[79,10,79,10],[82,10,83,10],[92,10,92,10],[99,10,99,10],[104,10,105,10],[107,10,108,10],[111,10,115,10],[12,11,13,11],[20,11,20,11],[28,11,29,11],[34,11,37,11],[40,11,40,11],[42,11,43,11],[45,11,47,11],[52,11,55,11],[59,11,59,11],[62,11,62,11],[75,11,76,11],[79,11,80,11],[82,11,83,11],[92,11,92,11],[99,11,99,11],[104,11,105,11],[107,11,108,11],[111,11,112,11],[12,12,13,12],[20,12,20,12],[28,12,29,12],[39,12,40,12],[45,12,45,12],[47,12,47,12],[52,12,55,12],[59,12,59,12],[62,12,62,12],[75,12,80,12],[82,12,83,12],[92,12,92,12],[99,12,99,12],[105,12,107,12],[111,12,112,12],[12,13,13,13],[20,13,20,13],[28,13,29,13],[39,13,40,13],[45,13,45,13],[47,13,48,13],[51,13,52,13],[54,13,55,13],[58,13,59,13],[62,13,62,13],[75,13,75,13],[80,13,80,13],[82,13,83,13],[92,13,92,13],[99,13,99,13],[105,13,107,13],[111,13,112,13],[12,14,13,14],[20,14,24,14],[28,14,29,14],[39,14,40,14],[45,14,45,14],[48,14,51,14],[54,14,58,14],[62,14,66,14],[74,14,75,14],[80,14,81,14],[83,14,87,14],[92,14,92,14],[97,14,101,14],[105,14,107,14],[111,14,115,14]];
     const DRIVE_LCD_LOCK_BODY = [[54,35,73,35],[54,36,73,36],[54,37,73,37],[54,38,73,38],[54,39,59,39],[64,39,73,39],[54,40,59,40],[64,40,73,40],[54,41,59,41],[64,41,73,41],[54,42,59,42],[64,42,73,42],[54,43,61,43],[64,43,73,43],[54,44,61,44],[64,44,73,44],[54,45,73,45],[54,46,73,46],[54,47,73,47],[54,48,73,48]];
     const DRIVE_LCD_SHACKLE = [[58,27,69,27],[58,28,69,28],[56,29,59,29],[68,29,71,29],[56,30,59,30],[68,30,71,30],[56,31,59,31],[68,31,71,31],[56,32,59,32],[68,32,71,32],[56,33,59,33],[68,33,71,33],[56,34,59,34],[68,34,71,34]];
@@ -2285,7 +2463,6 @@ drone.close()
     }
 
     function stampRotatedShackle(fb, angleDeg) {
-      // Hinge at left side of shackle base (pivotX=58, pivotY=35), swinging up & outward to the right
       const rad = (angleDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
@@ -2307,7 +2484,98 @@ drone.close()
       }
     }
 
-    async function flushDiffToLcd(nextFb, guardId) {
+    // Crisp 5x7 bitmap font at 1x scale (7px tall, fits 128x64 LCD cleanly)
+    const FONT_5X7 = {
+      'A': ['01110','10001','10001','11111','10001','10001','10001'],
+      'C': ['01110','10001','10000','10000','10000','10001','01110'],
+      'D': ['11110','10001','10001','10001','10001','10001','11110'],
+      'E': ['11111','10000','10000','11110','10000','10000','11111'],
+      'F': ['11111','10000','10000','11110','10000','10000','10000'],
+      'G': ['01110','10001','10000','10111','10001','10001','01111'],
+      'I': ['11111','00100','00100','00100','00100','00100','11111'],
+      'L': ['10000','10000','10000','10000','10000','10000','11111'],
+      'N': ['10001','11001','10101','10011','10001','10001','10001'],
+      'O': ['01110','10001','10001','10001','10001','10001','01110'],
+      'P': ['11110','10001','10001','11110','10000','10000','10000'],
+      'R': ['11110','10001','10001','11110','10100','10010','10001'],
+      'S': ['01111','10000','10000','01110','00001','00001','11110'],
+      'T': ['11111','00100','00100','00100','00100','00100','00100'],
+      'U': ['10001','10001','10001','10001','10001','10001','01110'],
+      'V': ['10001','10001','10001','10001','10001','01010','00100'],
+      '.': ['00000','00000','00000','00000','00000','00000','00100'],
+      ' ': ['00000','00000','00000','00000','00000','00000','00000']
+    };
+
+    function stampCenteredText(fb, text, yTop = 8, scale = 1) {
+      const upper = String(text).toUpperCase();
+      const charW = 5 * scale;
+      const gap = 1 * scale;
+      const totalW = upper.length * charW + Math.max(0, upper.length - 1) * gap;
+      let cursorX = Math.floor((W - totalW) / 2);
+
+      for (let idx = 0; idx < upper.length; idx++) {
+        const ch = upper[idx];
+        const glyph = FONT_5X7[ch] || FONT_5X7[' '];
+        for (let r = 0; r < 7; r++) {
+          const row = glyph[r];
+          for (let c = 0; c < 5; c++) {
+            if (row[c] === '1') {
+              for (let sy = 0; sy < scale; sy++) {
+                for (let sx = 0; sx < scale; sx++) {
+                  const x = cursorX + c * scale + sx;
+                  const y = yTop + r * scale + sy;
+                  if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = 1;
+                }
+              }
+            }
+          }
+        }
+        cursorX += charW + gap;
+      }
+    }
+
+    function stampPlayIcon(fb, cx = 64, cy = 38) {
+      // Filled right-pointing play triangle
+      for (let dy = -9; dy <= 9; dy++) {
+        const half = Math.round((9 - Math.abs(dy)) * 1.1);
+        for (let x = cx - 7; x <= cx - 7 + half; x++) {
+          const y = cy + dy;
+          if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = 1;
+        }
+      }
+    }
+
+    function stampCheckIcon(fb, cx = 64, cy = 38) {
+      // Thick checkmark
+      const pts = [];
+      for (let t = 0; t <= 5; t++) pts.push([cx - 8 + t, cy + t]);
+      for (let t = 0; t <= 10; t++) pts.push([cx - 3 + t, cy + 5 - t]);
+      for (const [px, py] of pts) {
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            const x = px + ox, y = py + oy;
+            if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = 1;
+          }
+        }
+      }
+    }
+
+    function stampExclIcon(fb, cx = 64, cy = 38) {
+      // Thick exclamation mark
+      for (let y = cy - 9; y <= cy + 2; y++) {
+        for (let x = cx - 2; x <= cx + 1; x++) {
+          if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = 1;
+        }
+      }
+      for (let y = cy + 5; y <= cy + 8; y++) {
+        for (let x = cx - 2; x <= cx + 1; x++) {
+          if (x >= 0 && x < W && y >= 0 && y < H) fb[y * W + x] = 1;
+        }
+      }
+    }
+
+    async function flushDiffToLcd(nextFb, guardId, stepDelay = 3) {
+      let sent = 0;
       for (let i = 0; i < W * H; i++) {
         if (!writer || (guardId !== null && guardId !== lockAnimId)) return false;
         if (nextFb[i] === lcdFb[i]) continue;
@@ -2320,7 +2588,9 @@ drone.close()
           y & 0xff, (y >> 8) & 0xff,
           colorByte
         ]);
-        await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 1);
+        sent++;
+        await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, stepDelay);
+        if (sent % 40 === 0) await new Promise(r => setTimeout(r, 4));
       }
       return true;
     }
@@ -2332,13 +2602,11 @@ drone.close()
       await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
       lcdFb.fill(0);
 
-      // 1) Text + lock body
       const baseFb = new Uint8Array(W * H);
       stampRects(baseFb, DRIVE_LCD_TEXT_RECTS);
       stampRects(baseFb, DRIVE_LCD_LOCK_BODY);
       if (!(await flushDiffToLcd(baseFb, myId))) return;
 
-      // 2) Hinge lock closing angles: -48 -> -28 -> -12 -> 0
       const angles = [-48, -28, -12, 0];
       for (const deg of angles) {
         const frameFb = new Uint8Array(baseFb);
@@ -2353,12 +2621,10 @@ drone.close()
       if (!writer) return;
       const myId = ++lockAnimId;
       log('Unlocking Driving Mode screen...');
-
       const baseFb = new Uint8Array(W * H);
       stampRects(baseFb, DRIVE_LCD_TEXT_RECTS);
       stampRects(baseFb, DRIVE_LCD_LOCK_BODY);
 
-      // Hinge lock opening angles: 0 -> -18 -> -36 -> -52
       const angles = [0, -18, -36, -52];
       for (const deg of angles) {
         const frameFb = new Uint8Array(baseFb);
@@ -2373,8 +2639,62 @@ drone.close()
       }
     }
 
+    async function drawProgModeLocked() {
+      if (!writer) return;
+      const myId = ++lockAnimId;
+      await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
+      lcdFb.fill(0);
+
+      const baseFb = new Uint8Array(W * H);
+      stampCenteredText(baseFb, 'PROG. ACTIVE', 8, 1);
+      stampRects(baseFb, DRIVE_LCD_LOCK_BODY);
+      if (!(await flushDiffToLcd(baseFb, myId))) return;
+
+      const angles = [-48, -28, -12, 0];
+      for (const deg of angles) {
+        const frameFb = new Uint8Array(baseFb);
+        stampRotatedShackle(frameFb, deg);
+        if (!(await flushDiffToLcd(frameFb, myId))) return;
+        await new Promise(r => setTimeout(r, 90));
+      }
+    }
+
+    async function drawProgModeStatus(label, iconType) {
+      if (!writer) return;
+      const myId = ++lockAnimId;
+      await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
+      lcdFb.fill(0);
+      const fb = new Uint8Array(W * H);
+      stampCenteredText(fb, label, 8, 1);
+      if (iconType === 'play') stampPlayIcon(fb, 64, 38);
+      else if (iconType === 'check') stampCheckIcon(fb, 64, 38);
+      else if (iconType === 'excl') stampExclIcon(fb, 64, 38);
+      await flushDiffToLcd(fb, myId, 0);
+    }
+
+    async function clearProgModeScreen() {
+      if (!writer) return;
+      const myId = ++lockAnimId;
+      const baseFb = new Uint8Array(W * H);
+      stampCenteredText(baseFb, 'PROG. ACTIVE', 8, 1);
+      stampRects(baseFb, DRIVE_LCD_LOCK_BODY);
+
+      const angles = [0, -18, -36, -52];
+      for (const deg of angles) {
+        const frameFb = new Uint8Array(baseFb);
+        stampRotatedShackle(frameFb, deg);
+        if (!(await flushDiffToLcd(frameFb, myId))) return;
+        await new Promise(r => setTimeout(r, 90));
+      }
+      if (myId === lockAnimId && writer) {
+        await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
+        lcdFb.fill(0);
+      }
+    }
+
     function enterDrivingMode() {
       if (!writer) return;
+      if (inProgMode) { inProgMode = false; progView.classList.remove('active'); progLogDrawer.classList.remove('open'); }
       inDriveMode = true;
       editorView.classList.add('hidden');
       driveView.classList.add('active');
@@ -2477,6 +2797,246 @@ drone.close()
 
     window.addEventListener('blur', () => {
       heldKeys.clear();
+    });
+
+    render();
+
+    // =========================================================
+    // PROGRAMMING MODE [BETA]
+    // =========================================================
+    let inProgMode = false;
+    let pyodideInstance = null;
+    let pyodideLoading = null;
+
+    function updatePyGutter() {
+      const lines = pyEditor.value.split('\n').length;
+      let out = '';
+      for (let i = 1; i <= lines; i++) out += i + '\n';
+      pyGutter.textContent = out;
+    }
+
+    pyEditor.addEventListener('input', updatePyGutter);
+    pyEditor.addEventListener('scroll', () => {
+      pyGutter.scrollTop = pyEditor.scrollTop;
+    });
+    pyEditor.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = pyEditor.selectionStart;
+        const end = pyEditor.selectionEnd;
+        pyEditor.value = pyEditor.value.substring(0, s) + '    ' + pyEditor.value.substring(end);
+        pyEditor.selectionStart = pyEditor.selectionEnd = s + 4;
+        updatePyGutter();
+      }
+    });
+
+    function appendProgLog(text) {
+      progLogOut.value += (progLogOut.value && !progLogOut.value.endsWith('\n') ? '\n' : '') + text;
+      progLogOut.scrollTop = progLogOut.scrollHeight;
+    }
+
+    function setProgPill(text, cls) {
+      progStatusPill.textContent = text;
+      progStatusPill.className = 'prog-status-pill' + (cls ? ' ' + cls : '');
+    }
+
+    function enterProgMode() {
+      if (inDriveMode) exitDrivingMode();
+      inProgMode = true;
+      editorView.classList.add('hidden');
+      driveView.classList.remove('active');
+      progView.classList.add('active');
+      updatePyGutter();
+      setProgPill('ACTIVE', '');
+      log('Entered Programming Mode [BETA].');
+      if (writer) { drawProgModeLocked().catch(err => log('LCD error: ' + err.message)); }
+    }
+
+    function exitProgMode() {
+      inProgMode = false;
+      progView.classList.remove('active');
+      editorView.classList.remove('hidden');
+      progLogDrawer.classList.remove('open');
+      log('Exited Programming Mode.');
+      if (writer) { clearProgModeScreen().catch(err => log('LCD error: ' + err.message)); }
+    }
+
+    btnProgMode.addEventListener('click', () => {
+      if (!inProgMode) enterProgMode();
+      else exitProgMode();
+    });
+
+    document.getElementById('btnExitProg').addEventListener('click', exitProgMode);
+    document.getElementById('btnProgOpenLog').addEventListener('click', () => progLogDrawer.classList.add('open'));
+    document.getElementById('btnCloseProgLog').addEventListener('click', () => progLogDrawer.classList.remove('open'));
+    progLogDrawer.addEventListener('click', (e) => {
+      if (e.target === progLogDrawer) progLogDrawer.classList.remove('open');
+    });
+
+    document.getElementById('btnCopyProgLog').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(progLogOut.value || '');
+      log('Program log copied.');
+    });
+
+    function downloadLog(ext) {
+      const blob = new Blob([progLogOut.value || ''], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `codrone-program.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnSaveLogFile').addEventListener('click', () => downloadLog('log'));
+    document.getElementById('btnSaveTxtFile').addEventListener('click', () => downloadLog('txt'));
+
+    document.getElementById('btnProgLoadSample').addEventListener('click', () => {
+      pyEditor.value = `import time
+import math
+
+print("Running math + timing test...")
+for i in range(1, 4):
+    print(f"Step {i}: sin({i}) = {math.sin(i):.3f}")
+    time.sleep(0.25)
+print("Complete!")`;
+      updatePyGutter();
+    });
+
+    async function ensurePyodide() {
+      if (pyodideInstance) return pyodideInstance;
+      if (pyodideLoading) return pyodideLoading;
+      pyodideLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+        s.onload = async () => {
+          try {
+            pyodideInstance = await window.loadPyodide();
+            resolve(pyodideInstance);
+          } catch (err) {
+            reject(err);
+          }
+        };
+        s.onerror = () => reject(new Error('Could not load Python runtime (Pyodide). Check internet connection.'));
+        document.head.appendChild(s);
+      });
+      return pyodideLoading;
+    }
+
+    document.getElementById('btnProgRun').addEventListener('click', async () => {
+      const code = pyEditor.value;
+      progLogOut.value = '';
+      progLogDrawer.classList.add('open');
+      setProgPill('RUNNING', 'running');
+      appendProgLog(`[${new Date().toLocaleTimeString()}] Running program...`);
+      if (writer) await drawProgModeStatus('PROG. RUNNING', 'play');
+
+      try {
+        const py = await ensurePyodide();
+        py.setStdout({ batched: (line) => appendProgLog(line) });
+        py.setStderr({ batched: (line) => appendProgLog('[ERR] ' + line) });
+
+        window.codroneBridge = {
+          flightEvent(code) {
+            if (!writer) return false;
+            // Send flight events with spacing so the drone firmware doesn't drop takeoff/land
+            sendCommand(CMD.FLIGHT_EVENT, code, DEV.DRONE);
+            if (code === FLIGHT_EVENT.TAKE_OFF || code === FLIGHT_EVENT.LANDING) {
+              setTimeout(() => { if (writer) sendCommand(CMD.FLIGHT_EVENT, code, DEV.DRONE); }, 220);
+            }
+            return true;
+          },
+          control(r, p, y, t) {
+            if (!writer) return false;
+            sendControlFrame(r, p, y, t);
+            return true;
+          },
+          trim(r, p) {
+            if (!writer) return false;
+            driveState.trimRoll = r;
+            driveState.trimPitch = p;
+            sendTrim();
+            return true;
+          },
+          buzzer(freq, ms) {
+            if (!writer) return false;
+            const buf = new ArrayBuffer(5);
+            const dv = new DataView(buf);
+            dv.setUint8(0, 2);
+            dv.setUint16(1, freq & 0xffff, true);
+            dv.setUint16(3, ms & 0xffff, true);
+            driveState.txCount++;
+            queuePacket(DT.BUZZER, new Uint8Array(buf), DEV.BASE, DEV.CONTROLLER, 15);
+            return true;
+          },
+          led(r, g, b, brightness = 100) {
+            if (!writer) return false;
+            driveState.txCount++;
+            queuePacket(DT.LIGHT_MANUAL, new Uint8Array([0x01, brightness & 0xff, r & 0xff, g & 0xff, b & 0xff]), DEV.BASE, DEV.CONTROLLER, 15);
+            return true;
+          }
+        };
+
+        // Wire codrone_edu.drone shim to real Web Serial packets
+        py.runPython(`
+import sys, types, js
+mod_pkg = types.ModuleType("codrone_edu")
+mod_drone = types.ModuleType("codrone_edu.drone")
+class Drone:
+    def pair(self):
+        print("[Drone] Paired (Web Serial)")
+    def takeoff(self):
+        ok = js.window.codroneBridge.flightEvent(0x11)
+        print("[Drone] Takeoff -> serial" if ok else "[Drone] Takeoff (offline)")
+    def land(self):
+        ok = js.window.codroneBridge.flightEvent(0x12)
+        print("[Drone] Land -> serial" if ok else "[Drone] Land (offline)")
+    def emergency_stop(self):
+        ok = js.window.codroneBridge.flightEvent(0x10)
+        print("[Drone] Emergency stop -> serial" if ok else "[Drone] Emergency stop (offline)")
+    def flip(self, direction="back"):
+        codes = {"front": 0x14, "back": 0x15, "rear": 0x15, "left": 0x16, "right": 0x17}
+        ok = js.window.codroneBridge.flightEvent(codes.get(str(direction).lower(), 0x15))
+        print(f"[Drone] Flip {direction} -> serial" if ok else f"[Drone] Flip {direction} (offline)")
+    def send_control(self, r=0, p=0, y=0, t=0):
+        js.window.codroneBridge.control(int(r), int(p), int(y), int(t))
+    def hover(self, duration=1):
+        js.window.codroneBridge.control(0, 0, 0, 0)
+        print(f"[Drone] Hover {duration}s")
+    def set_trim(self, roll, pitch):
+        js.window.codroneBridge.trim(int(roll), int(pitch))
+        print(f"[Drone] Trim R:{roll} P:{pitch}")
+    def controller_buzzer(self, note, duration):
+        js.window.codroneBridge.buzzer(int(note), int(duration))
+    def set_controller_LED(self, r, g, b, brightness=100):
+        js.window.codroneBridge.led(int(r), int(g), int(b), int(brightness))
+    def close(self):
+        print("[Drone] Closed")
+    def controller_create_canvas(self): return None
+    def controller_draw_canvas(self, c): print("[Drone] Canvas updated")
+mod_drone.Drone = Drone
+mod_pkg.drone = mod_drone
+sys.modules["codrone_edu"] = mod_pkg
+sys.modules["codrone_edu.drone"] = mod_drone
+`);
+        await py.runPythonAsync(code);
+        setProgPill('SUCCESS', 'ok');
+        appendProgLog(`[${new Date().toLocaleTimeString()}] SUCCESS`);
+        if (writer) {
+          await drawProgModeStatus('SUCCESS', 'check');
+          setTimeout(() => {
+            if (inProgMode && writer) drawProgModeLocked();
+          }, 1800);
+        }
+      } catch (err) {
+        setProgPill('PROG. FAIL', 'err');
+        appendProgLog(`[${new Date().toLocaleTimeString()}] PROG. FAIL: ${err.message}`);
+        if (writer) {
+          await drawProgModeStatus('PROG. FAIL', 'excl');
+        }
+      }
     });
 
     render();
