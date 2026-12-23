@@ -992,7 +992,6 @@
   </div>
 
   <script>
-    // Verified DataType, DeviceType, CommandType, FlightEvent & ModeFlight IDs
     const DT = {
       ACK: 0x02,
       ERROR: 0x03,
@@ -1630,7 +1629,6 @@ drone.close()
       }
     }
 
-    // CRC16-CCITT (poly 0x1021, init 0)
     function crc16(buf, init = 0) {
       let crc = init;
       for (let i = 0; i < buf.length; i++) {
@@ -1642,8 +1640,7 @@ drone.close()
       return crc;
     }
 
-    // Serialized async write queue so polling and commands never collide
-    function queuePacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.DRONE, delayMs = 12) {
+    function queuePacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.DRONE, delayMs = 10) {
       if (!writer) return Promise.resolve();
       const header = new Uint8Array([dataType, payload.length, from_, to_]);
       const crc = crc16(payload, crc16(header, 0));
@@ -1674,7 +1671,6 @@ drone.close()
       return queuePacket(DT.COMMAND, payload, DEV.BASE, to_, 15);
     }
 
-    // Strict buffered frame parser with CRC16 validation
     function pushSerialChunk(chunkUint8) {
       for (let i = 0; i < chunkUint8.length; i++) rxBuf.push(chunkUint8[i]);
 
@@ -1864,8 +1860,7 @@ drone.close()
             y & 0xff, (y >> 8) & 0xff,
             0
           ]);
-          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 3);
-          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 5);
+          await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 2);
         }
         log(`Sent ${pts.length} px.`);
       } catch (err) {
@@ -2270,28 +2265,62 @@ drone.close()
       refreshTelemetryUI();
     }
 
-
-    // Driving Mode LCD screen: split into text header + lock body + animated shackle
-    const DRIVE_LCD_TEXT_RECTS = [[12, 7, 17, 7], [20, 7, 20, 7], [25, 7, 26, 7], [31, 7, 32, 7], [40, 7, 41, 7], [44, 7, 45, 7], [48, 7, 51, 7], [54, 7, 58, 7], [62, 7, 66, 7], [77, 7, 78, 7], [84, 7, 87, 7], [89, 7, 95, 7], [97, 7, 101, 7], [103, 7, 104, 7], [108, 7, 109, 7], [111, 7, 115, 7], [12, 8, 13, 8], [20, 8, 20, 8], [26, 8, 27, 8], [30, 8, 31, 8], [40, 8, 41, 8], [44, 8, 45, 8], [47, 8, 48, 8], [51, 8, 52, 8], [54, 8, 55, 8], [58, 8, 59, 8], [62, 8, 62, 8], [77, 8, 79, 8], [82, 8, 84, 8], [92, 8, 92, 8], [99, 8, 99, 8], [103, 8, 104, 8], [108, 8, 109, 8], [111, 8, 112, 8], [12, 9, 13, 9], [20, 9, 20, 9], [27, 9, 27, 9], [30, 9, 30, 9], [40, 9, 41, 9], [43, 9, 45, 9], [47, 9, 47, 9], [52, 9, 55, 9], [59, 9, 59, 9], [62, 9, 62, 9], [76, 9, 79, 9], [82, 9, 83, 9], [92, 9, 92, 9], [99, 9, 99, 9], [103, 9, 104, 9], [108, 9, 108, 9], [111, 9, 112, 9], [12, 10, 16, 10], [20, 10, 20, 10], [27, 10, 30, 10], [40, 10, 43, 10], [45, 10, 47, 10], [52, 10, 55, 10], [59, 10, 59, 10], [62, 10, 66, 10], [76, 10, 76, 10], [79, 10, 79, 10], [82, 10, 83, 10], [92, 10, 92, 10], [99, 10, 99, 10], [104, 10, 105, 10], [107, 10, 108, 10], [111, 10, 115, 10], [12, 11, 13, 11], [20, 11, 20, 11], [28, 11, 29, 11], [34, 11, 37, 11], [40, 11, 40, 11], [42, 11, 43, 11], [45, 11, 47, 11], [52, 11, 55, 11], [59, 11, 59, 11], [62, 11, 62, 11], [75, 11, 76, 11], [79, 11, 80, 11], [82, 11, 83, 11], [92, 11, 92, 11], [99, 11, 99, 11], [104, 11, 105, 11], [107, 11, 108, 11], [111, 11, 112, 11], [12, 12, 13, 12], [20, 12, 20, 12], [28, 12, 29, 12], [39, 12, 40, 12], [45, 12, 45, 12], [47, 12, 47, 12], [52, 12, 55, 12], [59, 12, 59, 12], [62, 12, 62, 12], [75, 12, 80, 12], [82, 12, 83, 12], [92, 12, 92, 12], [99, 12, 99, 12], [105, 12, 107, 12], [111, 12, 112, 12], [12, 13, 13, 13], [20, 13, 20, 13], [28, 13, 29, 13], [39, 13, 40, 13], [45, 13, 45, 13], [47, 13, 48, 13], [51, 13, 52, 13], [54, 13, 55, 13], [58, 13, 59, 13], [62, 13, 62, 13], [75, 13, 75, 13], [80, 13, 80, 13], [82, 13, 83, 13], [92, 13, 92, 13], [99, 13, 99, 13], [105, 13, 107, 13], [111, 13, 112, 13], [12, 14, 13, 14], [20, 14, 24, 14], [28, 14, 29, 14], [39, 14, 40, 14], [45, 14, 45, 14], [48, 14, 51, 14], [54, 14, 58, 14], [62, 14, 66, 14], [74, 14, 75, 14], [80, 14, 81, 14], [83, 14, 87, 14], [92, 14, 92, 14], [97, 14, 101, 14], [105, 14, 107, 14], [111, 14, 115, 14]];
-    const DRIVE_LCD_LOCK_BODY = [[54, 35, 73, 35], [54, 36, 73, 36], [54, 37, 73, 37], [54, 38, 73, 38], [54, 39, 59, 39], [64, 39, 73, 39], [54, 40, 59, 40], [64, 40, 73, 40], [54, 41, 59, 41], [64, 41, 73, 41], [54, 42, 59, 42], [64, 42, 73, 42], [54, 43, 61, 43], [64, 43, 73, 43], [54, 44, 61, 44], [64, 44, 73, 44], [54, 45, 73, 45], [54, 46, 73, 46], [54, 47, 73, 47], [54, 48, 73, 48]];
-    const DRIVE_LCD_SHACKLE = [[58, 27, 69, 27], [58, 28, 69, 28], [56, 29, 59, 29], [68, 29, 71, 29], [56, 30, 59, 30], [68, 30, 71, 30], [56, 31, 59, 31], [68, 31, 71, 31], [56, 32, 59, 32], [68, 32, 71, 32], [56, 33, 59, 33], [68, 33, 71, 33], [56, 34, 59, 34], [68, 34, 71, 34]];
+    // Hinge-based lock LCD animation (diff-based so it doesn't flicker or stall)
+    const DRIVE_LCD_TEXT_RECTS = [[12,7,17,7],[20,7,20,7],[25,7,26,7],[31,7,32,7],[40,7,41,7],[44,7,45,7],[48,7,51,7],[54,7,58,7],[62,7,66,7],[77,7,78,7],[84,7,87,7],[89,7,95,7],[97,7,101,7],[103,7,104,7],[108,7,109,7],[111,7,115,7],[12,8,13,8],[20,8,20,8],[26,8,27,8],[30,8,31,8],[40,8,41,8],[44,8,45,8],[47,8,48,8],[51,8,52,8],[54,8,55,8],[58,8,59,8],[62,8,62,8],[77,8,79,8],[82,8,84,8],[92,8,92,8],[99,8,99,8],[103,8,104,8],[108,8,109,8],[111,8,112,8],[12,9,13,9],[20,9,20,9],[27,9,27,9],[30,9,30,9],[40,9,41,9],[43,9,45,9],[47,9,47,9],[52,9,55,9],[59,9,59,9],[62,9,62,9],[76,9,79,9],[82,9,83,9],[92,9,92,9],[99,9,99,9],[103,9,104,9],[108,9,108,9],[111,9,112,9],[12,10,16,10],[20,10,20,10],[27,10,30,10],[40,10,43,10],[45,10,47,10],[52,10,55,10],[59,10,59,10],[62,10,66,10],[76,10,76,10],[79,10,79,10],[82,10,83,10],[92,10,92,10],[99,10,99,10],[104,10,105,10],[107,10,108,10],[111,10,115,10],[12,11,13,11],[20,11,20,11],[28,11,29,11],[34,11,37,11],[40,11,40,11],[42,11,43,11],[45,11,47,11],[52,11,55,11],[59,11,59,11],[62,11,62,11],[75,11,76,11],[79,11,80,11],[82,11,83,11],[92,11,92,11],[99,11,99,11],[104,11,105,11],[107,11,108,11],[111,11,112,11],[12,12,13,12],[20,12,20,12],[28,12,29,12],[39,12,40,12],[45,12,45,12],[47,12,47,12],[52,12,55,12],[59,12,59,12],[62,12,62,12],[75,12,80,12],[82,12,83,12],[92,12,92,12],[99,12,99,12],[105,12,107,12],[111,12,112,12],[12,13,13,13],[20,13,20,13],[28,13,29,13],[39,13,40,13],[45,13,45,13],[47,13,48,13],[51,13,52,13],[54,13,55,13],[58,13,59,13],[62,13,62,13],[75,13,75,13],[80,13,80,13],[82,13,83,13],[92,13,92,13],[99,13,99,13],[105,13,107,13],[111,13,112,13],[12,14,13,14],[20,14,24,14],[28,14,29,14],[39,14,40,14],[45,14,45,14],[48,14,51,14],[54,14,58,14],[62,14,66,14],[74,14,75,14],[80,14,81,14],[83,14,87,14],[92,14,92,14],[97,14,101,14],[105,14,107,14],[111,14,115,14]];
+    const DRIVE_LCD_LOCK_BODY = [[54,35,73,35],[54,36,73,36],[54,37,73,37],[54,38,73,38],[54,39,59,39],[64,39,73,39],[54,40,59,40],[64,40,73,40],[54,41,59,41],[64,41,73,41],[54,42,59,42],[64,42,73,42],[54,43,61,43],[64,43,73,43],[54,44,61,44],[64,44,73,44],[54,45,73,45],[54,46,73,46],[54,47,73,47],[54,48,73,48]];
+    const DRIVE_LCD_SHACKLE = [[58,27,69,27],[58,28,69,28],[56,29,59,29],[68,29,71,29],[56,30,59,30],[68,30,71,30],[56,31,59,31],[68,31,71,31],[56,32,59,32],[68,32,71,32],[56,33,59,33],[68,33,71,33],[56,34,59,34],[68,34,71,34]];
 
     let lockAnimId = 0;
+    let lcdFb = new Uint8Array(W * H);
 
-    async function drawRectList(rects, colorByte = 0, dy = 0, delayMs = 2, guardId = null) {
+    function stampRects(fb, rects) {
       for (const [x1, y1, x2, y2] of rects) {
-        for (let y = y1 + dy; y <= y2 + dy; y++) {
+        for (let y = y1; y <= y2; y++) {
           if (y < 0 || y >= H) continue;
           for (let x = x1; x <= x2; x++) {
-            if (!writer || (guardId !== null && guardId !== lockAnimId)) return false;
-            const payload = new Uint8Array([
-              x & 0xff, (x >> 8) & 0xff,
-              y & 0xff, (y >> 8) & 0xff,
-              colorByte
-            ]);
-            await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, delayMs);
+            if (x >= 0 && x < W) fb[y * W + x] = 1;
           }
         }
+      }
+    }
+
+    function stampRotatedShackle(fb, angleDeg) {
+      // Hinge at left side of shackle base (pivotX=58, pivotY=35), swinging up & outward to the right
+      const rad = (angleDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const pivotX = 58;
+      const pivotY = 35;
+
+      for (const [x1, y1, x2, y2] of DRIVE_LCD_SHACKLE) {
+        for (let y = y1; y <= y2; y++) {
+          for (let x = x1; x <= x2; x++) {
+            const dx = x - pivotX;
+            const dy = y - pivotY;
+            const rx = Math.round(pivotX + dx * cos - dy * sin);
+            const ry = Math.round(pivotY + dx * sin + dy * cos);
+            if (rx >= 0 && rx < W && ry >= 0 && ry < H) {
+              fb[ry * W + rx] = 1;
+            }
+          }
+        }
+      }
+    }
+
+    async function flushDiffToLcd(nextFb, guardId) {
+      for (let i = 0; i < W * H; i++) {
+        if (!writer || (guardId !== null && guardId !== lockAnimId)) return false;
+        if (nextFb[i] === lcdFb[i]) continue;
+        const x = i % W;
+        const y = (i / W) | 0;
+        const colorByte = nextFb[i] ? 0 : 1;
+        lcdFb[i] = nextFb[i];
+        const payload = new Uint8Array([
+          x & 0xff, (x >> 8) & 0xff,
+          y & 0xff, (y >> 8) & 0xff,
+          colorByte
+        ]);
+        await queuePacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER, 1);
       }
       return true;
     }
@@ -2299,23 +2328,23 @@ drone.close()
     async function drawDriveModeScreen() {
       if (!writer) return;
       const myId = ++lockAnimId;
-      log('Drawing Driving Mode screen (text + closing lock)...');
-      await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 50);
+      log('Drawing Driving Mode screen + closing lock...');
+      await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
+      lcdFb.fill(0);
 
-      // 1) Draw text header first
-      if (!(await drawRectList(DRIVE_LCD_TEXT_RECTS, 0, 0, 1, myId))) return;
-      // 2) Draw lock body
-      if (!(await drawRectList(DRIVE_LCD_LOCK_BODY, 0, 0, 1, myId))) return;
+      // 1) Text + lock body
+      const baseFb = new Uint8Array(W * H);
+      stampRects(baseFb, DRIVE_LCD_TEXT_RECTS);
+      stampRects(baseFb, DRIVE_LCD_LOCK_BODY);
+      if (!(await flushDiffToLcd(baseFb, myId))) return;
 
-      // 3) Animate shackle (lakat) closing from raised (dy = -4) down to closed (dy = 0)
-      const offsets = [-4, -2, 0];
-      for (let i = 0; i < offsets.length; i++) {
-        if (i > 0) {
-          // Erase previous shackle frame (colorByte = 1)
-          if (!(await drawRectList(DRIVE_LCD_SHACKLE, 1, offsets[i - 1], 0, myId))) return;
-        }
-        if (!(await drawRectList(DRIVE_LCD_SHACKLE, 0, offsets[i], 1, myId))) return;
-        await new Promise(r => setTimeout(r, 120));
+      // 2) Hinge lock closing angles: -48 -> -28 -> -12 -> 0
+      const angles = [-48, -28, -12, 0];
+      for (const deg of angles) {
+        const frameFb = new Uint8Array(baseFb);
+        stampRotatedShackle(frameFb, deg);
+        if (!(await flushDiffToLcd(frameFb, myId))) return;
+        await new Promise(r => setTimeout(r, 90));
       }
       if (myId === lockAnimId && writer) log('Driving Mode locked on controller LCD.');
     }
@@ -2324,15 +2353,22 @@ drone.close()
       if (!writer) return;
       const myId = ++lockAnimId;
       log('Unlocking Driving Mode screen...');
-      // Animate shackle (lakat) opening from closed (dy = 0) up to open (dy = -4)
-      const offsets = [0, -2, -4];
-      for (let i = 1; i < offsets.length; i++) {
-        if (!(await drawRectList(DRIVE_LCD_SHACKLE, 1, offsets[i - 1], 0, myId))) return;
-        if (!(await drawRectList(DRIVE_LCD_SHACKLE, 0, offsets[i], 1, myId))) return;
-        await new Promise(r => setTimeout(r, 120));
+
+      const baseFb = new Uint8Array(W * H);
+      stampRects(baseFb, DRIVE_LCD_TEXT_RECTS);
+      stampRects(baseFb, DRIVE_LCD_LOCK_BODY);
+
+      // Hinge lock opening angles: 0 -> -18 -> -36 -> -52
+      const angles = [0, -18, -36, -52];
+      for (const deg of angles) {
+        const frameFb = new Uint8Array(baseFb);
+        stampRotatedShackle(frameFb, deg);
+        if (!(await flushDiffToLcd(frameFb, myId))) return;
+        await new Promise(r => setTimeout(r, 90));
       }
       if (myId === lockAnimId && writer) {
         await queuePacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER, 40);
+        lcdFb.fill(0);
         log('Driving Mode screen cleared.');
       }
     }
