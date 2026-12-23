@@ -19,6 +19,9 @@
       --warn: #f59e0b;
       --warn-bg: rgba(245, 158, 11, 0.12);
       --warn-line: rgba(245, 158, 11, 0.45);
+      --beta-bg: rgba(219, 233, 244, 0.14);
+      --beta-line: rgba(219, 233, 244, 0.45);
+      --beta-ink: #dbe9f4;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
@@ -49,6 +52,7 @@
       padding: 0 14px;
       background: var(--surface);
       border-bottom: 1px solid var(--line);
+      gap: 10px;
     }
 
     .brand {
@@ -60,6 +64,7 @@
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--ink);
+      white-space: nowrap;
     }
 
     .dot {
@@ -78,6 +83,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: nowrap;
     }
 
     .status-text {
@@ -85,9 +91,10 @@
       font-size: 11px;
       color: var(--muted);
       margin-right: 4px;
+      white-space: nowrap;
     }
 
-    button, input[type="text"] {
+    button, input[type="text"], select {
       font-family: var(--mono);
       font-size: 11px;
       letter-spacing: 0.02em;
@@ -99,9 +106,20 @@
       height: 28px;
     }
 
+    select {
+      background: #0f1114;
+      outline: none;
+      cursor: pointer;
+    }
+
     button {
       cursor: pointer;
       transition: background 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
     }
 
     button:hover:not(:disabled) {
@@ -149,6 +167,19 @@
       border-color: #fbbf24;
     }
 
+    .beta-tag {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border-radius: 2px;
+      background: var(--beta-bg);
+      border: 1px solid var(--beta-line);
+      color: var(--beta-ink);
+      line-height: 1.2;
+    }
+
     input[type="text"] {
       background: #0f1114;
       outline: none;
@@ -170,6 +201,10 @@
       display: grid;
       grid-template-columns: 204px 1fr;
       min-height: 0;
+    }
+
+    main.hidden {
+      display: none;
     }
 
     aside.tools {
@@ -197,11 +232,13 @@
       margin-bottom: 2px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
 
     .group button {
       width: 100%;
       text-align: left;
+      justify-content: flex-start;
       padding: 6px 10px;
     }
 
@@ -285,6 +322,147 @@
       color: var(--muted);
     }
 
+    /* DRIVING MODE VIEW */
+    #driveView {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      padding: 14px;
+      gap: 12px;
+      overflow-y: auto;
+      background: radial-gradient(circle at 50% 20%, #161a20 0%, #0f1114 75%);
+    }
+
+    #driveView.active {
+      display: flex;
+    }
+
+    .drive-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+
+    .drive-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .drive-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--drive-cols, 4), minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .data-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 86px;
+    }
+
+    .data-card .dc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .data-card .dc-val {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .data-card .dc-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sticks-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .stick-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stick-box {
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      background: #0f1114;
+      border-radius: 4px;
+      position: relative;
+    }
+
+    .stick-cross-h, .stick-cross-v {
+      position: absolute;
+      background: rgba(132, 141, 155, 0.2);
+    }
+    .stick-cross-h { left: 0; right: 0; top: 50%; height: 1px; }
+    .stick-cross-v { top: 0; bottom: 0; left: 50%; width: 1px; }
+
+    .stick-puck {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--lcd-bg);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px rgba(219, 233, 244, 0.5);
+      transition: left 0.05s linear, top 0.05s linear;
+    }
+
+    .stick-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stick-meta strong {
+      color: var(--ink);
+      font-size: 12px;
+    }
+
     footer {
       height: 30px;
       flex-shrink: 0;
@@ -332,7 +510,7 @@
     }
 
     .drawer-box.compact {
-      max-width: 420px;
+      max-width: 440px;
     }
 
     .drawer-head {
@@ -352,6 +530,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      overflow-y: auto;
     }
 
     .warn-callout {
@@ -399,6 +578,84 @@
       gap: 8px;
       padding: 10px 14px;
       border-top: 1px solid var(--line);
+    }
+
+    .controls-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      background: #0f1114;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      gap: 8px;
+    }
+
+    .ctrl-row .kbd {
+      padding: 2px 6px;
+      border: 1px solid #464e5c;
+      border-radius: 2px;
+      color: var(--lcd-bg);
+      background: #16191e;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .bind-btn {
+      min-width: 72px;
+      height: 24px;
+      font-size: 10px;
+      padding: 2px 6px;
+    }
+
+    .bind-btn.listening {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .screen-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #0f1114;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .screen-item-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .screen-item-controls button {
+      height: 22px;
+      padding: 0 6px;
+      font-size: 10px;
     }
 
     .lib-tabs {
@@ -483,6 +740,8 @@
         gap: 12px;
       }
       .group { flex: 1 1 150px; }
+      .drive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sticks-panel, .controls-list, .settings-grid { grid-template-columns: 1fr; }
       body { overflow: auto; }
     }
   </style>
@@ -496,13 +755,17 @@
     </div>
 
     <div class="head-actions">
+      <button id="btnDriveMode" disabled>
+        <span>DRIVING MODE</span>
+        <span class="beta-tag">BETA</span>
+      </button>
       <span id="status" class="status-text">Offline</span>
       <button id="btnConnect" class="primary">Connect</button>
       <button id="btnDisconnect" disabled>Disconnect</button>
     </div>
   </header>
 
-  <main>
+  <main id="editorView">
     <aside class="tools">
       <div class="group">
         <div class="label">Tool</div>
@@ -578,6 +841,54 @@
     </section>
   </main>
 
+  <section id="driveView">
+    <div class="drive-bar">
+      <div class="brand">
+        <span id="driveDot" class="dot on"></span>
+        <span>Driving Mode</span>
+        <span class="beta-tag">BETA</span>
+      </div>
+      <div class="drive-actions">
+        <button id="btnDriveControls">Controls</button>
+        <button id="btnDriveSettings">Settings</button>
+        <button id="btnDriveTakeoff" class="primary">Takeoff</button>
+        <button id="btnDriveLand">Land</button>
+        <button id="btnDriveStop" class="danger">E-Stop</button>
+        <button id="btnExitDrive">Exit</button>
+      </div>
+    </div>
+
+    <div id="driveGrid" class="drive-grid"></div>
+
+    <div class="sticks-panel">
+      <div class="stick-card">
+        <div class="stick-box">
+          <div class="stick-cross-h"></div>
+          <div class="stick-cross-v"></div>
+          <div id="puckLeft" class="stick-puck"></div>
+        </div>
+        <div class="stick-meta">
+          <strong>LEFT STICK (THROTTLE / YAW)</strong>
+          <span id="leftReadout">T: 0 | Y: 0</span>
+          <span id="leftKeys">W/S • A/D</span>
+        </div>
+      </div>
+
+      <div class="stick-card">
+        <div class="stick-box">
+          <div class="stick-cross-h"></div>
+          <div class="stick-cross-v"></div>
+          <div id="puckRight" class="stick-puck"></div>
+        </div>
+        <div class="stick-meta">
+          <strong>RIGHT STICK (PITCH / ROLL)</strong>
+          <span id="rightReadout">P: 0 | R: 0</span>
+          <span id="rightKeys">↑/↓ • ←/→</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span id="logLine">Ready.</span>
     <span id="pxCount">0 px</span>
@@ -629,7 +940,81 @@
     </div>
   </div>
 
+  <!-- DRIVING MODE CONTROLS POPUP (JUST AN X) -->
+  <div id="driveControlsDrawer" class="drawer">
+    <div class="drawer-box" style="max-width: 560px;">
+      <div class="drawer-head">
+        <span>Driving Mode Controls</span>
+        <button id="btnCloseDriveControls" style="width:28px; padding:0;">X</button>
+      </div>
+      <div class="drawer-body">
+        <p class="drawer-note">All CoDrone EDU remote stick &amp; button controls are mapped to your keyboard. Customize them anytime in Settings.</p>
+        <div id="controlsList" class="controls-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRIVING MODE SETTINGS DRAWER -->
+  <div id="driveSettingsDrawer" class="drawer">
+    <div class="drawer-box" style="max-width: 680px;">
+      <div class="drawer-head">
+        <span>Driving Mode Settings</span>
+        <button id="btnCloseDriveSettings">Close</button>
+      </div>
+      <div class="drawer-body">
+        <div class="settings-section">
+          <div class="label">
+            <span>Grid Layout</span>
+            <select id="layoutCols">
+              <option value="2">2 Columns</option>
+              <option value="3">3 Columns</option>
+              <option value="4" selected>4 Columns</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="label"><span>Data Screens (Order &amp; Visibility)</span></div>
+          <div id="screenOrderList" style="display:flex; flex-direction:column; gap:5px;"></div>
+        </div>
+
+        <div class="settings-section">
+          <div class="label">
+            <span>Keybinds (Click a key, then press any key)</span>
+            <button id="btnResetBinds" style="height:22px; font-size:10px; padding:0 8px;">Reset</button>
+          </div>
+          <div id="keybindList" class="settings-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
+    // Exact DataType & DeviceType IDs from codrone_edu.protocol
+    const DT = {
+      REQUEST: 0x04,
+      CONTROL: 0x10,
+      COMMAND: 0x11,
+      LIGHT_MANUAL: 0x20,
+      STATE: 0x40,
+      ATTITUDE: 0x41,
+      POSITION: 0x42,
+      ALTITUDE: 0x43,
+      MOTION: 0x44,
+      RANGE: 0x45,
+      TRIM: 0x52,
+      BUZZER: 0x62,
+      BATTERY: 0x64,
+      DISPLAY_CLEAR: 0x80,
+      DISPLAY_DRAW_POINT: 0x82
+    };
+
+    const DEV = {
+      DRONE: 0x10,
+      CONTROLLER: 0x20,
+      BASE: 0x70
+    };
+
     const W = 128, H = 64;
     const LCD_BG = '#dbe9f4';
     const LCD_INK = '#0f1b26';
@@ -658,513 +1043,45 @@
     }
 
     const BASE_PIXEL_ART = [
-      { name: 'Drone', rows: [
-        '111000000111',
-        '010000000010',
-        '001100001100',
-        '000111111000',
-        '000101101000',
-        '000111111000',
-        '001100001100',
-        '010000000010',
-        '111000000111',
-        '000000000000',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Heart', rows: [
-        '000000000000',
-        '001110011100',
-        '011111111110',
-        '111111111111',
-        '111111111111',
-        '111111111111',
-        '011111111110',
-        '001111111100',
-        '000111111000',
-        '000011110000',
-        '000001100000',
-        '000000000000'
-      ]},
-      { name: 'Skull', rows: [
-        '000111111000',
-        '001111111100',
-        '011111111110',
-        '111001100111',
-        '111001100111',
-        '111111111111',
-        '011110011110',
-        '001111111100',
-        '001010010100',
-        '001111111100',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Rocket', rows: [
-        '000001100000',
-        '000011110000',
-        '000111111000',
-        '000110011000',
-        '000110011000',
-        '001111111100',
-        '011111111110',
-        '111011110111',
-        '110011110011',
-        '000010010000',
-        '000101101000',
-        '000001100000'
-      ]},
-      { name: 'Invader', rows: [
-        '001000000100',
-        '000100001000',
-        '001111111100',
-        '011011110110',
-        '111111111111',
-        '101111111101',
-        '101000000101',
-        '000110011000',
-        '000000000000',
-        '000000000000',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Ghost', rows: [
-        '000111111000',
-        '001111111100',
-        '011111111110',
-        '011001100110',
-        '111001100111',
-        '111111111111',
-        '111111111111',
-        '111111111111',
-        '111111111111',
-        '110110011011',
-        '100010010001',
-        '000000000000'
-      ]},
-      { name: 'Star', rows: [
-        '000001100000',
-        '000001100000',
-        '000011110000',
-        '111111111111',
-        '011111111110',
-        '001111111100',
-        '000111111000',
-        '001111111100',
-        '011100001110',
-        '110000000011',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Bolt', rows: [
-        '000000111000',
-        '000001110000',
-        '000011100000',
-        '000111000000',
-        '001111111100',
-        '000000111000',
-        '000001110000',
-        '000011100000',
-        '000110000000',
-        '001100000000',
-        '010000000000',
-        '000000000000'
-      ]},
-      { name: 'Arrow', rows: [
-        '000001100000',
-        '000011110000',
-        '000111111000',
-        '001111111100',
-        '011101101110',
-        '000001100000',
-        '000001100000',
-        '000001100000',
-        '000001100000',
-        '000001100000',
-        '000001100000',
-        '000000000000'
-      ]},
-      { name: 'Target', rows: [
-        '000111111000',
-        '001000000100',
-        '010011110010',
-        '100100001001',
-        '101001100101',
-        '101011110101',
-        '101011110101',
-        '101001100101',
-        '100100001001',
-        '010011110010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Crown', rows: [
-        '000000000000',
-        '000000000000',
-        '110001100011',
-        '110011110011',
-        '111011110111',
-        '111111111111',
-        '111011011011',
-        '111111111111',
-        '111111111111',
-        '011111111110',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Shield', rows: [
-        '000111111000',
-        '011111111110',
-        '111000000111',
-        '110011110011',
-        '110111111011',
-        '110111111011',
-        '011011110110',
-        '011001100110',
-        '001100001100',
-        '000110011000',
-        '000011110000',
-        '000001100000'
-      ]},
-      { name: 'Wifi', rows: [
-        '000000000000',
-        '001111111100',
-        '011000000110',
-        '100000000001',
-        '000111111000',
-        '001100001100',
-        '000000000000',
-        '000011110000',
-        '000000000000',
-        '000001100000',
-        '000001100000',
-        '000000000000'
-      ]},
-      { name: 'Battery', rows: [
-        '000000000000',
-        '000000000000',
-        '111111111100',
-        '100000000100',
-        '101101100111',
-        '101101100111',
-        '101101100111',
-        '100000000100',
-        '111111111100',
-        '000000000000',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Warn', rows: [
-        '000001100000',
-        '000011110000',
-        '000110011000',
-        '001110011100',
-        '011110011110',
-        '011110011110',
-        '111110011111',
-        '111111111111',
-        '111110011111',
-        '111111111111',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Check', rows: [
-        '000000000000',
-        '000000000010',
-        '000000000111',
-        '000000001110',
-        '000000011100',
-        '000000111000',
-        '110001110000',
-        '111011100000',
-        '011111000000',
-        '001110000000',
-        '000100000000',
-        '000000000000'
-      ]},
-      { name: 'Cross', rows: [
-        '110000000011',
-        '111000000111',
-        '011100001110',
-        '001110011100',
-        '000111111000',
-        '000011110000',
-        '000011110000',
-        '000111111000',
-        '001110011100',
-        '011100001110',
-        '111000000111',
-        '110000000011'
-      ]},
-      { name: 'Home', rows: [
-        '000001100000',
-        '000011110000',
-        '000111111000',
-        '001111111100',
-        '011111111110',
-        '111111111111',
-        '011000000110',
-        '011001100110',
-        '011001100110',
-        '011001100110',
-        '011111111110',
-        '000000000000'
-      ]},
-      { name: 'Music', rows: [
-        '000011111110',
-        '000011111110',
-        '000011000010',
-        '000011000010',
-        '000011000010',
-        '000011000010',
-        '001111001110',
-        '011111011110',
-        '011111011110',
-        '001110001100',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Lock', rows: [
-        '000111111000',
-        '001100001100',
-        '001100001100',
-        '001100001100',
-        '011111111110',
-        '011111111110',
-        '011100111110',
-        '011100111110',
-        '011110111110',
-        '011111111110',
-        '011111111110',
-        '000000000000'
-      ]},
-      { name: 'Plane', rows: [
-        '000001100000',
-        '000001100000',
-        '000011110000',
-        '001111111100',
-        '111111111111',
-        '110011110011',
-        '000001100000',
-        '000001100000',
-        '000111111000',
-        '000101101000',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Fire', rows: [
-        '000001100000',
-        '000011100000',
-        '000111100100',
-        '000111110110',
-        '001110111110',
-        '011110011111',
-        '011100001111',
-        '011100001111',
-        '011110011110',
-        '001111111100',
-        '000111111000',
-        '000000000000'
-      ]},
-      { name: 'Diamond', rows: [
-        '000001100000',
-        '000011110000',
-        '000111111000',
-        '001111111100',
-        '011111111110',
-        '111111111111',
-        '011111111110',
-        '001111111100',
-        '000111111000',
-        '000011110000',
-        '000001100000',
-        '000000000000'
-      ]},
-      { name: 'Gamepad', rows: [
-        '000000000000',
-        '000000000000',
-        '011111111110',
-        '110000000011',
-        '101000010001',
-        '111100000101',
-        '101000010001',
-        '110011110011',
-        '110100001011',
-        '011000000110',
-        '000000000000',
-        '000000000000'
-      ]}
+      { name: 'Drone', rows: ['111000000111','010000000010','001100001100','000111111000','000101101000','000111111000','001100001100','010000000010','111000000111','000000000000','000000000000','000000000000']},
+      { name: 'Heart', rows: ['000000000000','001110011100','011111111110','111111111111','111111111111','111111111111','011111111110','001111111100','000111111000','000011110000','000001100000','000000000000']},
+      { name: 'Skull', rows: ['000111111000','001111111100','011111111110','111001100111','111001100111','111111111111','011110011110','001111111100','001010010100','001111111100','000000000000','000000000000']},
+      { name: 'Rocket', rows: ['000001100000','000011110000','000111111000','000110011000','000110011000','001111111100','011111111110','111011110111','110011110011','000010010000','000101101000','000001100000']},
+      { name: 'Invader', rows: ['001000000100','000100001000','001111111100','011011110110','111111111111','101111111101','101000000101','000110011000','000000000000','000000000000','000000000000','000000000000']},
+      { name: 'Ghost', rows: ['000111111000','001111111100','011111111110','011001100110','111001100111','111111111111','111111111111','111111111111','111111111111','110110011011','100010010001','000000000000']},
+      { name: 'Star', rows: ['000001100000','000001100000','000011110000','111111111111','011111111110','001111111100','000111111000','001111111100','011100001110','110000000011','000000000000','000000000000']},
+      { name: 'Bolt', rows: ['000000111000','000001110000','000011100000','000111000000','001111111100','000000111000','000001110000','000011100000','000110000000','001100000000','010000000000','000000000000']},
+      { name: 'Arrow', rows: ['000001100000','000011110000','000111111000','001111111100','011101101110','000001100000','000001100000','000001100000','000001100000','000001100000','000001100000','000000000000']},
+      { name: 'Target', rows: ['000111111000','001000000100','010011110010','100100001001','101001100101','101011110101','101011110101','101001100101','100100001001','010011110010','001000000100','000111111000']},
+      { name: 'Crown', rows: ['000000000000','000000000000','110001100011','110011110011','111011110111','111111111111','111011011011','111111111111','111111111111','011111111110','000000000000','000000000000']},
+      { name: 'Shield', rows: ['000111111000','011111111110','111000000111','110011110011','110111111011','110111111011','011011110110','011001100110','001100001100','000110011000','000011110000','000001100000']},
+      { name: 'Wifi', rows: ['000000000000','001111111100','011000000110','100000000001','000111111000','001100001100','000000000000','000011110000','000000000000','000001100000','000001100000','000000000000']},
+      { name: 'Battery', rows: ['000000000000','000000000000','111111111100','100000000100','101101100111','101101100111','101101100111','100000000100','111111111100','000000000000','000000000000','000000000000']},
+      { name: 'Warn', rows: ['000001100000','000011110000','000110011000','001110011100','011110011110','011110011110','111110011111','111111111111','111110011111','111111111111','000000000000','000000000000']},
+      { name: 'Check', rows: ['000000000000','000000000010','000000000111','000000001110','000000011100','000000111000','110001110000','111011100000','011111000000','001110000000','000100000000','000000000000']},
+      { name: 'Cross', rows: ['110000000011','111000000111','011100001110','001110011100','000111111000','000011110000','000011110000','000111111000','001110011100','011100001110','111000000111','110000000011']},
+      { name: 'Home', rows: ['000001100000','000011110000','000111111000','001111111100','011111111110','111111111111','011000000110','011001100110','011001100110','011001100110','011111111110','000000000000']},
+      { name: 'Music', rows: ['000011111110','000011111110','000011000010','000011000010','000011000010','000011000010','001111001110','011111011110','011111011110','001110001100','000000000000','000000000000']},
+      { name: 'Lock', rows: ['000111111000','001100001100','001100001100','001100001100','011111111110','011111111110','011100111110','011100111110','011110111110','011111111110','011111111110','000000000000']},
+      { name: 'Plane', rows: ['000001100000','000001100000','000011110000','001111111100','111111111111','110011110011','000001100000','000001100000','000111111000','000101101000','000000000000','000000000000']},
+      { name: 'Fire', rows: ['000001100000','000011100000','000111100100','000111110110','001110111110','011110011111','011100001111','011100001111','011110011110','001111111100','000111111000','000000000000']},
+      { name: 'Diamond', rows: ['000001100000','000011110000','000111111000','001111111100','011111111110','111111111111','011111111110','001111111100','000111111000','000011110000','000001100000','000000000000']},
+      { name: 'Gamepad', rows: ['000000000000','000000000000','011111111110','110000000011','101000010001','111100000101','101000010001','110011110011','110100001011','011000000110','000000000000','000000000000']}
     ];
 
     const BASE_EMOJIS = [
-      { name: 'Smile', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '100110011001',
-        '100110011001',
-        '100000000001',
-        '101000000101',
-        '101000000101',
-        '100111111001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Sad', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '100110011001',
-        '100110011001',
-        '100000000001',
-        '100000000001',
-        '100111111001',
-        '101000000101',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Cool', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '111111111111',
-        '101110011101',
-        '100100001001',
-        '100000000001',
-        '101000000101',
-        '100111111001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Wink', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '100110000001',
-        '100110011101',
-        '100000000001',
-        '101000000101',
-        '100100001001',
-        '100011110001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Angry', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '101100001101',
-        '100110011001',
-        '100000000001',
-        '100000000001',
-        '100111111001',
-        '101000000101',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Laugh', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '101010010101',
-        '100100001001',
-        '100000000001',
-        '101111111101',
-        '101000000101',
-        '100111111001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Dead', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '101010010101',
-        '100100001001',
-        '101010010101',
-        '100000000001',
-        '100111111001',
-        '100000000001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Shock', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '100110011001',
-        '100110011001',
-        '100000000001',
-        '100011110001',
-        '100100001001',
-        '100011110001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Robot', rows: [
-        '000001100000',
-        '000001100000',
-        '011111111110',
-        '100000000001',
-        '101100001101',
-        '101100001101',
-        '100000000001',
-        '101010101001',
-        '100101010101',
-        '011111111110',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Cat', rows: [
-        '100000000001',
-        '110000000011',
-        '111111111111',
-        '100000000001',
-        '100110011001',
-        '100110011001',
-        '100001100001',
-        '100100001001',
-        '010011110010',
-        '001111111100',
-        '000000000000',
-        '000000000000'
-      ]},
-      { name: 'Neutral', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '100110011001',
-        '100110011001',
-        '100000000001',
-        '100000000001',
-        '100111111001',
-        '100000000001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]},
-      { name: 'Love', rows: [
-        '000111111000',
-        '001000000100',
-        '010000000010',
-        '101010010101',
-        '101110011101',
-        '100100001001',
-        '101000000101',
-        '100111111001',
-        '100000000001',
-        '010000000010',
-        '001000000100',
-        '000111111000'
-      ]}
+      { name: 'Smile', rows: ['000111111000','001000000100','010000000010','100110011001','100110011001','100000000001','101000000101','101000000101','100111111001','010000000010','001000000100','000111111000']},
+      { name: 'Sad', rows: ['000111111000','001000000100','010000000010','100110011001','100110011001','100000000001','100000000001','100111111001','101000000101','010000000010','001000000100','000111111000']},
+      { name: 'Cool', rows: ['000111111000','001000000100','010000000010','111111111111','101110011101','100100001001','100000000001','101000000101','100111111001','010000000010','001000000100','000111111000']},
+      { name: 'Wink', rows: ['000111111000','001000000100','010000000010','100110000001','100110011101','100000000001','101000000101','100100001001','100011110001','010000000010','001000000100','000111111000']},
+      { name: 'Angry', rows: ['000111111000','001000000100','010000000010','101100001101','100110011001','100000000001','100000000001','100111111001','101000000101','010000000010','001000000100','000111111000']},
+      { name: 'Laugh', rows: ['000111111000','001000000100','010000000010','101010010101','100100001001','100000000001','101111111101','101000000101','100111111001','010000000010','001000000100','000111111000']},
+      { name: 'Dead', rows: ['000111111000','001000000100','010000000010','101010010101','100100001001','101010010101','100000000001','100111111001','100000000001','010000000010','001000000100','000111111000']},
+      { name: 'Shock', rows: ['000111111000','001000000100','010000000010','100110011001','100110011001','100000000001','100011110001','100100001001','100011110001','010000000010','001000000100','000111111000']},
+      { name: 'Robot', rows: ['000001100000','000001100000','011111111110','100000000001','101100001101','101100001101','100000000001','101010101001','100101010101','011111111110','000000000000','000000000000']},
+      { name: 'Cat', rows: ['100000000001','110000000011','111111111111','100000000001','100110011001','100110011001','100001100001','100100001001','010011110010','001111111100','000000000000','000000000000']},
+      { name: 'Neutral', rows: ['000111111000','001000000100','010000000010','100110011001','100110011001','100000000001','100000000001','100111111001','100000000001','010000000010','001000000100','000111111000']},
+      { name: 'Love', rows: ['000111111000','001000000100','010000000010','101010010101','101110011101','100100001001','101000000101','100111111001','100000000001','010000000010','001000000100','000111111000']}
     ];
 
     const PIXEL_ART = expandPairs(BASE_PIXEL_ART);
@@ -1178,8 +1095,12 @@
 
     let port = null;
     let writer = null;
+    let reader = null;
+    let keepReading = false;
+    let rxBuffer = [];
 
     const dotEl = document.getElementById('dot');
+    const driveDotEl = document.getElementById('driveDot');
     const logLineEl = document.getElementById('logLine');
     const statusEl = document.getElementById('status');
     const coordsEl = document.getElementById('coords');
@@ -1198,9 +1119,14 @@
     const btnDisconnect = document.getElementById('btnDisconnect');
     const btnDrawDevice = document.getElementById('btnDrawDevice');
     const btnClearDevice = document.getElementById('btnClearDevice');
+    const btnDriveMode = document.getElementById('btnDriveMode');
+    const editorView = document.getElementById('editorView');
+    const driveView = document.getElementById('driveView');
     const pyDrawer = document.getElementById('pyDrawer');
     const libDrawer = document.getElementById('libDrawer');
     const sendWarningDrawer = document.getElementById('sendWarningDrawer');
+    const driveControlsDrawer = document.getElementById('driveControlsDrawer');
+    const driveSettingsDrawer = document.getElementById('driveSettingsDrawer');
     const libGrid = document.getElementById('libGrid');
 
     function log(msg) {
@@ -1258,9 +1184,7 @@
         targetCtx.fillStyle = inkColor;
         for (let r = 0; r < rh; r++) {
           for (let c = 0; c < rw; c++) {
-            if (rows[r][c] === '1') {
-              targetCtx.fillRect(ox + c, oy + r, 1, 1);
-            }
+            if (rows[r][c] === '1') targetCtx.fillRect(ox + c, oy + r, 1, 1);
           }
         }
         bw = rw + 2;
@@ -1655,8 +1579,15 @@ drone.close()
       btnDisconnect.disabled = !connected;
       btnDrawDevice.disabled = !connected;
       btnClearDevice.disabled = !connected;
+      btnDriveMode.disabled = !connected;
       statusEl.textContent = connected ? 'Connected' : 'Offline';
       dotEl.classList.toggle('on', connected);
+      driveDotEl.classList.toggle('on', connected);
+      if (!connected) {
+        driveState.flight = 'OFFLINE';
+        if (inDriveMode) exitDrivingMode();
+        refreshTelemetryUI();
+      }
     }
 
     function crc16(buf, init = 0) {
@@ -1670,7 +1601,7 @@ drone.close()
       return crc;
     }
 
-    async function sendPacket(dataType, payload, from_ = 0x70, to_ = 0x20) {
+    async function sendPacket(dataType, payload, from_ = DEV.BASE, to_ = DEV.CONTROLLER) {
       if (!writer) return;
       const header = new Uint8Array([dataType, payload.length, from_, to_]);
       const crc = crc16(payload, crc16(header, 0));
@@ -1685,6 +1616,98 @@ drone.close()
       await writer.write(frame);
     }
 
+    // Exact struct parsers matching codrone_edu.protocol
+    function parseIncomingFrame(frame) {
+      if (frame.length < 8) return;
+      const dataType = frame[2];
+      const len = frame[3];
+      const payload = frame.slice(6, 6 + len);
+      if (payload.length !== len) return;
+      const dv = new DataView(new Uint8Array(payload).buffer);
+
+      driveState.lastRxMs = Date.now();
+      driveState.rxCount++;
+
+      if (dataType === DT.STATE && len === 8) {
+        // State: <BBBBBBBB -> modeSystem, modeFlight, modeControlFlight, modeMovement, headless, controlSpeed, sensorOrientation, battery
+        const flightModes = ['NONE', 'READY', 'TAKEOFF', 'FLIGHT', 'FLIP', 'STOP', 'LANDING', 'REVERSE', 'ACCIDENT', 'ERROR'];
+        const mf = dv.getUint8(1);
+        driveState.flight = flightModes[mf] || `MODE_${mf}`;
+        driveState.controlSpeed = dv.getUint8(5);
+        driveState.battery = dv.getUint8(7);
+      } else if (dataType === DT.ATTITUDE && len === 6) {
+        // Attitude: <hhh -> roll, pitch, yaw
+        driveState.rollAngle = dv.getInt16(0, true);
+        driveState.pitchAngle = dv.getInt16(2, true);
+        driveState.yawAngle = dv.getInt16(4, true);
+      } else if (dataType === DT.POSITION && len === 12) {
+        // Position: <fff -> x, y, z
+        driveState.vx = Number(dv.getFloat32(0, true).toFixed(2));
+        driveState.vy = Number(dv.getFloat32(4, true).toFixed(2));
+        driveState.vz = Number(dv.getFloat32(8, true).toFixed(2));
+      } else if (dataType === DT.ALTITUDE && len === 16) {
+        // Altitude: <ffff -> temperature, pressure, altitude, rangeHeight
+        driveState.temp = dv.getFloat32(0, true);
+        driveState.pressure = dv.getFloat32(4, true);
+        driveState.alt = dv.getFloat32(8, true);
+        driveState.bottomRange = Math.round(dv.getFloat32(12, true) * 100);
+      } else if (dataType === DT.MOTION && len === 18) {
+        // Motion: <hhhhhhhhh -> accelX,Y,Z, gyroRoll,Pitch,Yaw, angleRoll,Pitch,Yaw
+        driveState.rollAngle = dv.getInt16(12, true);
+        driveState.pitchAngle = dv.getInt16(14, true);
+        driveState.yawAngle = dv.getInt16(16, true);
+      } else if (dataType === DT.RANGE && len === 12) {
+        // Range: <hhhhhh -> left, front, right, rear, top, bottom (mm)
+        const frontMm = dv.getInt16(2, true);
+        const bottomMm = dv.getInt16(10, true);
+        driveState.frontRange = Math.round(frontMm / 10);
+        driveState.bottomRange = Math.round(bottomMm / 10);
+      } else if (dataType === DT.TRIM && len === 8) {
+        // Trim: <hhhh -> roll, pitch, yaw, throttle
+        driveState.trimRoll = dv.getInt16(0, true);
+        driveState.trimPitch = dv.getInt16(2, true);
+      } else if (dataType === DT.BATTERY && len >= 1) {
+        driveState.battery = dv.getUint8(len - 1);
+      }
+    }
+
+    async function startSerialReader() {
+      if (!port || !port.readable) return;
+      keepReading = true;
+      reader = port.readable.getReader();
+
+      try {
+        while (keepReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            for (let i = 0; i < value.length; i++) rxBuffer.push(value[i]);
+            while (rxBuffer.length >= 8) {
+              const start = rxBuffer.findIndex((b, idx) => b === 0x0A && rxBuffer[idx + 1] === 0x55);
+              if (start === -1) {
+                rxBuffer = [];
+                break;
+              }
+              if (start > 0) rxBuffer.splice(0, start);
+              if (rxBuffer.length < 4) break;
+              const payloadLen = rxBuffer[3];
+              const frameLen = 2 + 4 + payloadLen + 2;
+              if (rxBuffer.length < frameLen) break;
+              const frame = rxBuffer.splice(0, frameLen);
+              parseIncomingFrame(frame);
+            }
+          }
+        }
+      } catch (err) {
+        if (keepReading) log('RX stopped: ' + err.message);
+      } finally {
+        if (reader) {
+          try { reader.releaseLock(); } catch {}
+          reader = null;
+        }
+      }
+    }
+
     btnConnect.addEventListener('click', async () => {
       if (!('serial' in navigator)) {
         log('Use Chrome or Edge.');
@@ -1695,6 +1718,8 @@ drone.close()
         await port.open({ baudRate: 57600 });
         writer = port.writable.getWriter();
         setConnectedUI(true);
+        driveState.flight = 'READY';
+        startSerialReader();
         log('Connected.');
       } catch (err) {
         log(err.message);
@@ -1702,12 +1727,25 @@ drone.close()
     });
 
     btnDisconnect.addEventListener('click', async () => {
+      keepReading = false;
       try {
-        if (writer) { writer.releaseLock(); writer = null; }
-        if (port) { await port.close(); port = null; }
+        if (reader) {
+          await reader.cancel();
+          reader.releaseLock();
+          reader = null;
+        }
+        if (writer) {
+          writer.releaseLock();
+          writer = null;
+        }
+        if (port) {
+          await port.close();
+          port = null;
+        }
       } catch (err) {
         log(err.message);
       }
+      rxBuffer = [];
       setConnectedUI(false);
       log('Disconnected.');
     });
@@ -1715,7 +1753,7 @@ drone.close()
     btnClearDevice.addEventListener('click', async () => {
       if (!writer) return;
       try {
-        await sendPacket(0x80, new Uint8Array([1]));
+        await sendPacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER);
         log('Erased.');
       } catch (err) {
         log(err.message);
@@ -1726,7 +1764,7 @@ drone.close()
       if (!writer) return;
       try {
         btnDrawDevice.disabled = true;
-        await sendPacket(0x80, new Uint8Array([1]));
+        await sendPacket(DT.DISPLAY_CLEAR, new Uint8Array([1]), DEV.BASE, DEV.CONTROLLER);
         await new Promise(r => setTimeout(r, 80));
 
         const pts = getCompositePoints();
@@ -1738,9 +1776,9 @@ drone.close()
             y & 0xff, (y >> 8) & 0xff,
             0
           ]);
-          await sendPacket(0x82, payload);
+          await sendPacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER);
           await new Promise(r => setTimeout(r, 3));
-          await sendPacket(0x82, payload);
+          await sendPacket(DT.DISPLAY_DRAW_POINT, payload, DEV.BASE, DEV.CONTROLLER);
           await new Promise(r => setTimeout(r, 5));
         }
         log(`Sent ${pts.length} px.`);
@@ -1768,6 +1806,472 @@ drone.close()
     document.getElementById('btnConfirmSend').addEventListener('click', async () => {
       closeSendWarning();
       await sendDrawingToDevice();
+    });
+
+    // =========================================================
+    // DRIVING MODE [BETA]
+    // =========================================================
+    const DEFAULT_BINDS = {
+      throttleUp: 'KeyW',
+      throttleDown: 'KeyS',
+      yawLeft: 'KeyA',
+      yawRight: 'KeyD',
+      pitchForward: 'ArrowUp',
+      pitchBack: 'ArrowDown',
+      rollLeft: 'ArrowLeft',
+      rollRight: 'ArrowRight',
+      takeoff: 'KeyT',
+      land: 'KeyL',
+      estop: 'Space',
+      hover: 'KeyH',
+      flip: 'KeyF',
+      speedUp: 'KeyE',
+      speedDown: 'KeyQ',
+      trimUp: 'KeyI',
+      trimDown: 'KeyK',
+      trimLeft: 'KeyJ',
+      trimRight: 'KeyU',
+      buzzer: 'KeyB',
+      ledCycle: 'KeyC'
+    };
+
+    const BIND_LABELS = {
+      throttleUp: 'Throttle Up',
+      throttleDown: 'Throttle Down',
+      yawLeft: 'Yaw Left',
+      yawRight: 'Yaw Right',
+      pitchForward: 'Pitch Forward',
+      pitchBack: 'Pitch Back',
+      rollLeft: 'Roll Left',
+      rollRight: 'Roll Right',
+      takeoff: 'Takeoff',
+      land: 'Land',
+      estop: 'Emergency Stop',
+      hover: 'Hover',
+      flip: 'Flip',
+      speedUp: 'Speed Gear +',
+      speedDown: 'Speed Gear -',
+      trimUp: 'Trim Up',
+      trimDown: 'Trim Down',
+      trimLeft: 'Trim Left',
+      trimRight: 'Trim Right',
+      buzzer: 'Buzzer',
+      ledCycle: 'Cycle LED'
+    };
+
+    const ALL_DATA_SCREENS = [
+      { id: 'state', label: 'Flight State' },
+      { id: 'battery', label: 'Battery' },
+      { id: 'altitude', label: 'Altitude' },
+      { id: 'velocity', label: 'Position (X/Y/Z)' },
+      { id: 'angle', label: 'Attitude (R/P/Y)' },
+      { id: 'range', label: 'Range (F / B)' },
+      { id: 'temp', label: 'Temperature' },
+      { id: 'pressure', label: 'Barometer' },
+      { id: 'link', label: 'Serial Link' },
+      { id: 'trim', label: 'Trim & Gear' }
+    ];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    let keybinds = Object.assign({}, DEFAULT_BINDS, loadJSON('codrone_drive_binds', {}));
+    let screenConfig = loadJSON('codrone_drive_screens', ALL_DATA_SCREENS.map(s => ({ id: s.id, enabled: true })));
+    let layoutCols = loadJSON('codrone_drive_cols', 4);
+    let listeningAction = null;
+
+    let inDriveMode = false;
+    let driveLoop = null;
+    let pollLoop = null;
+    let telemetryLoop = null;
+    let pollIdx = 0;
+    const heldKeys = new Set();
+
+    const driveState = {
+      flight: 'OFFLINE',
+      controlSpeed: 0,
+      battery: 0,
+      alt: 0.0,
+      vx: 0, vy: 0, vz: 0,
+      rollAngle: 0, pitchAngle: 0, yawAngle: 0,
+      frontRange: 0, bottomRange: 0,
+      temp: 0.0,
+      pressure: 0.0,
+      gear: 2, // 1=50%, 2=75%, 3=100%
+      trimRoll: 0, trimPitch: 0,
+      ledIdx: 0,
+      txCount: 0,
+      rxCount: 0,
+      lastRxMs: 0,
+      rollCmd: 0, pitchCmd: 0, yawCmd: 0, throttleCmd: 0
+    };
+
+    const driveGrid = document.getElementById('driveGrid');
+    const layoutColsEl = document.getElementById('layoutCols');
+    const screenOrderList = document.getElementById('screenOrderList');
+    const keybindList = document.getElementById('keybindList');
+    const controlsList = document.getElementById('controlsList');
+
+    function formatKey(code) {
+      if (!code) return 'NONE';
+      return code
+        .replace(/^Key/, '')
+        .replace(/^Digit/, '')
+        .replace('ArrowUp', '↑')
+        .replace('ArrowDown', '↓')
+        .replace('ArrowLeft', '←')
+        .replace('ArrowRight', '→')
+        .replace('Space', 'SPACE');
+    }
+
+    function saveDrivePrefs() {
+      localStorage.setItem('codrone_drive_binds', JSON.stringify(keybinds));
+      localStorage.setItem('codrone_drive_screens', JSON.stringify(screenConfig));
+      localStorage.setItem('codrone_drive_cols', JSON.stringify(layoutCols));
+    }
+
+    function renderDriveGrid() {
+      driveGrid.style.setProperty('--drive-cols', layoutCols);
+      layoutColsEl.value = String(layoutCols);
+      driveGrid.innerHTML = '';
+
+      screenConfig.forEach(item => {
+        if (!item.enabled) return;
+        const meta = ALL_DATA_SCREENS.find(s => s.id === item.id);
+        if (!meta) return;
+        const card = document.createElement('div');
+        card.className = 'data-card';
+        card.dataset.screen = item.id;
+        card.innerHTML = `
+          <div class="dc-head"><span>${meta.label}</span><span>LIVE</span></div>
+          <div class="dc-val" id="dv-${item.id}">--</div>
+          <div class="dc-sub" id="ds-${item.id}">waiting...</div>
+        `;
+        driveGrid.appendChild(card);
+      });
+      refreshTelemetryUI();
+    }
+
+    function refreshTelemetryUI() {
+      const setVal = (id, v, sub) => {
+        const ve = document.getElementById(`dv-${id}`);
+        const se = document.getElementById(`ds-${id}`);
+        if (ve) ve.textContent = v;
+        if (se) se.textContent = sub;
+      };
+
+      const isLive = Boolean(writer && port && port.readable);
+      const gearPct = driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100;
+      const rxAge = driveState.lastRxMs ? `${Math.max(0, Math.round((Date.now() - driveState.lastRxMs) / 1000))}s ago` : 'no RX';
+
+      setVal('state', isLive ? driveState.flight : 'OFFLINE', `CMD R:${driveState.rollCmd} P:${driveState.pitchCmd}`);
+      setVal('battery', `${Math.round(driveState.battery)}%`, driveState.lastRxMs ? (driveState.battery > 20 ? 'Nominal' : 'Low') : 'No data');
+      setVal('altitude', `${driveState.alt.toFixed(2)} m`, `T:${driveState.throttleCmd}`);
+      setVal('velocity', `${driveState.vx.toFixed(2)} / ${driveState.vy.toFixed(2)}`, `z ${driveState.vz.toFixed(2)}`);
+      setVal('angle', `${driveState.rollAngle}° / ${driveState.pitchAngle}°`, `Yaw ${driveState.yawAngle}°`);
+      setVal('range', `${driveState.bottomRange} cm`, `Front ${driveState.frontRange} cm`);
+      setVal('temp', `${driveState.temp.toFixed(1)} °C`, 'Internal');
+      setVal('pressure', `${driveState.pressure.toFixed(1)} hPa`, 'Baro');
+      setVal('link', isLive ? 'CONNECTED' : 'DISCONNECTED', isLive ? `TX ${driveState.txCount} • RX ${driveState.rxCount} (${rxAge})` : 'Serial closed');
+      setVal('trim', `G${driveState.gear} (${gearPct}%)`, `Trim R:${driveState.trimRoll} P:${driveState.trimPitch}`);
+
+      document.getElementById('leftReadout').textContent = `T: ${driveState.throttleCmd} | Y: ${driveState.yawCmd}`;
+      document.getElementById('rightReadout').textContent = `P: ${driveState.pitchCmd} | R: ${driveState.rollCmd}`;
+      document.getElementById('leftKeys').textContent = `${formatKey(keybinds.throttleUp)}/${formatKey(keybinds.throttleDown)} • ${formatKey(keybinds.yawLeft)}/${formatKey(keybinds.yawRight)}`;
+      document.getElementById('rightKeys').textContent = `${formatKey(keybinds.pitchForward)}/${formatKey(keybinds.pitchBack)} • ${formatKey(keybinds.rollLeft)}/${formatKey(keybinds.rollRight)}`;
+
+      const pL = document.getElementById('puckLeft');
+      const pR = document.getElementById('puckRight');
+      pL.style.left = `${50 + (driveState.yawCmd / 100) * 38}%`;
+      pL.style.top = `${50 - (driveState.throttleCmd / 100) * 38}%`;
+      pR.style.left = `${50 + (driveState.rollCmd / 100) * 38}%`;
+      pR.style.top = `${50 - (driveState.pitchCmd / 100) * 38}%`;
+    }
+
+    function renderControlsPopup() {
+      controlsList.innerHTML = '';
+      Object.keys(BIND_LABELS).forEach(action => {
+        const row = document.createElement('div');
+        row.className = 'ctrl-row';
+        row.innerHTML = `<span>${BIND_LABELS[action]}</span><span class="kbd">${formatKey(keybinds[action])}</span>`;
+        controlsList.appendChild(row);
+      });
+    }
+
+    function renderSettingsUI() {
+      screenOrderList.innerHTML = '';
+      screenConfig.forEach((item, idx) => {
+        const meta = ALL_DATA_SCREENS.find(s => s.id === item.id);
+        if (!meta) return;
+        const row = document.createElement('div');
+        row.className = 'screen-item';
+        row.innerHTML = `
+          <label class="toggle" style="color:var(--ink);">
+            <input type="checkbox" ${item.enabled ? 'checked' : ''} data-toggle="${item.id}" />
+            <span>${meta.label}</span>
+          </label>
+          <div class="screen-item-controls">
+            <button data-up="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button data-down="${idx}" ${idx === screenConfig.length - 1 ? 'disabled' : ''}>↓</button>
+          </div>
+        `;
+        screenOrderList.appendChild(row);
+      });
+
+      screenOrderList.querySelectorAll('input[data-toggle]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.toggle;
+          const target = screenConfig.find(s => s.id === id);
+          if (target) target.enabled = e.target.checked;
+          saveDrivePrefs();
+          renderDriveGrid();
+        });
+      });
+
+      screenOrderList.querySelectorAll('button[data-up]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = Number(e.target.dataset.up);
+          if (i <= 0) return;
+          [screenConfig[i - 1], screenConfig[i]] = [screenConfig[i], screenConfig[i - 1]];
+          saveDrivePrefs();
+          renderSettingsUI();
+          renderDriveGrid();
+        });
+      });
+
+      screenOrderList.querySelectorAll('button[data-down]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = Number(e.target.dataset.down);
+          if (i >= screenConfig.length - 1) return;
+          [screenConfig[i], screenConfig[i + 1]] = [screenConfig[i + 1], screenConfig[i]];
+          saveDrivePrefs();
+          renderSettingsUI();
+          renderDriveGrid();
+        });
+      });
+
+      keybindList.innerHTML = '';
+      Object.keys(BIND_LABELS).forEach(action => {
+        const row = document.createElement('div');
+        row.className = 'ctrl-row';
+        const btn = document.createElement('button');
+        btn.className = 'bind-btn' + (listeningAction === action ? ' listening' : '');
+        btn.textContent = listeningAction === action ? 'PRESS KEY' : formatKey(keybinds[action]);
+        btn.addEventListener('click', () => {
+          listeningAction = action;
+          renderSettingsUI();
+        });
+        row.innerHTML = `<span>${BIND_LABELS[action]}</span>`;
+        row.appendChild(btn);
+        keybindList.appendChild(row);
+      });
+    }
+
+    function sendControlFrame(roll, pitch, yaw, throttle) {
+      if (!writer) return;
+      const toByte = v => (Math.max(-100, Math.min(100, Math.round(v))) & 0xff);
+      sendPacket(DT.CONTROL, new Uint8Array([toByte(roll), toByte(pitch), toByte(yaw), toByte(throttle)]), DEV.BASE, DEV.DRONE).catch(() => {});
+      driveState.txCount++;
+    }
+
+    function pollTelemetry() {
+      if (!writer || !inDriveMode) return;
+      const targets = [DT.STATE, DT.ALTITUDE, DT.RANGE, DT.ATTITUDE, DT.POSITION, DT.MOTION];
+      const dt = targets[pollIdx % targets.length];
+      pollIdx++;
+      sendPacket(DT.REQUEST, new Uint8Array([dt]), DEV.BASE, DEV.DRONE).catch(() => {});
+      driveState.txCount++;
+    }
+
+    function triggerFlightAction(action) {
+      if (!inDriveMode) return;
+      if (action === 'takeoff') {
+        driveState.flight = 'TAKEOFF';
+        sendPacket(DT.COMMAND, new Uint8Array([0x11, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        log('Takeoff command sent.');
+      } else if (action === 'land') {
+        driveState.flight = 'LANDING';
+        sendPacket(DT.COMMAND, new Uint8Array([0x12, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        log('Land command sent.');
+      } else if (action === 'estop') {
+        driveState.flight = 'STOP';
+        driveState.rollCmd = driveState.pitchCmd = driveState.yawCmd = driveState.throttleCmd = 0;
+        sendPacket(DT.COMMAND, new Uint8Array([0x13, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        log('Emergency stop sent.');
+      } else if (action === 'hover') {
+        driveState.rollCmd = driveState.pitchCmd = driveState.yawCmd = driveState.throttleCmd = 0;
+        sendControlFrame(0, 0, 0, 0);
+        log('Hovering.');
+      } else if (action === 'flip') {
+        sendPacket(DT.COMMAND, new Uint8Array([0x14, 0x00]), DEV.BASE, DEV.DRONE).catch(() => {});
+        log('Flip command sent.');
+      } else if (action === 'speedUp') {
+        driveState.gear = Math.min(3, driveState.gear + 1);
+        log(`Speed Gear: G${driveState.gear} (${driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100}%)`);
+      } else if (action === 'speedDown') {
+        driveState.gear = Math.max(1, driveState.gear - 1);
+        log(`Speed Gear: G${driveState.gear} (${driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100}%)`);
+      } else if (action === 'trimUp') {
+        driveState.trimPitch = Math.min(20, driveState.trimPitch + 1);
+        const buf = new ArrayBuffer(8);
+        const dv = new DataView(buf);
+        dv.setInt16(0, driveState.trimRoll, true);
+        dv.setInt16(2, driveState.trimPitch, true);
+        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+      } else if (action === 'trimDown') {
+        driveState.trimPitch = Math.max(-20, driveState.trimPitch - 1);
+        const buf = new ArrayBuffer(8);
+        const dv = new DataView(buf);
+        dv.setInt16(0, driveState.trimRoll, true);
+        dv.setInt16(2, driveState.trimPitch, true);
+        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+      } else if (action === 'trimLeft') {
+        driveState.trimRoll = Math.max(-20, driveState.trimRoll - 1);
+        const buf = new ArrayBuffer(8);
+        const dv = new DataView(buf);
+        dv.setInt16(0, driveState.trimRoll, true);
+        dv.setInt16(2, driveState.trimPitch, true);
+        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+      } else if (action === 'trimRight') {
+        driveState.trimRoll = Math.min(20, driveState.trimRoll + 1);
+        const buf = new ArrayBuffer(8);
+        const dv = new DataView(buf);
+        dv.setInt16(0, driveState.trimRoll, true);
+        dv.setInt16(2, driveState.trimPitch, true);
+        sendPacket(DT.TRIM, new Uint8Array(buf), DEV.BASE, DEV.DRONE).catch(() => {});
+      } else if (action === 'buzzer') {
+        sendPacket(DT.BUZZER, new Uint8Array([1, 200, 0]), DEV.BASE, DEV.CONTROLLER).catch(() => {});
+        log('Buzzer beep.');
+      } else if (action === 'ledCycle') {
+        driveState.ledIdx = (driveState.ledIdx + 1) % 4;
+        const colors = [[255,0,0],[0,255,0],[0,140,255],[255,180,0]][driveState.ledIdx];
+        sendPacket(DT.LIGHT_MANUAL, new Uint8Array([colors[0], colors[1], colors[2], 100]), DEV.BASE, DEV.CONTROLLER).catch(() => {});
+        log('LED color cycled.');
+      }
+      refreshTelemetryUI();
+    }
+
+    function driveTick() {
+      if (!inDriveMode) return;
+      const scale = driveState.gear === 1 ? 50 : driveState.gear === 2 ? 75 : 100;
+      const t = (heldKeys.has(keybinds.throttleUp) ? scale : 0) - (heldKeys.has(keybinds.throttleDown) ? scale : 0);
+      const y = (heldKeys.has(keybinds.yawRight) ? scale : 0) - (heldKeys.has(keybinds.yawLeft) ? scale : 0);
+      const p = (heldKeys.has(keybinds.pitchForward) ? scale : 0) - (heldKeys.has(keybinds.pitchBack) ? scale : 0);
+      const r = (heldKeys.has(keybinds.rollRight) ? scale : 0) - (heldKeys.has(keybinds.rollLeft) ? scale : 0);
+
+      driveState.throttleCmd = t;
+      driveState.yawCmd = y;
+      driveState.pitchCmd = p;
+      driveState.rollCmd = r;
+
+      if (r || p || y || t || driveState.flight === 'FLIGHT' || driveState.flight === 'TAKEOFF') {
+        sendControlFrame(r + driveState.trimRoll, p + driveState.trimPitch, y, t);
+      }
+      refreshTelemetryUI();
+    }
+
+    function enterDrivingMode() {
+      if (!writer) return;
+      inDriveMode = true;
+      editorView.classList.add('hidden');
+      driveView.classList.add('active');
+      renderDriveGrid();
+      renderControlsPopup();
+      driveControlsDrawer.classList.add('open');
+      driveLoop = setInterval(driveTick, 50);
+      pollLoop = setInterval(pollTelemetry, 160);
+      telemetryLoop = setInterval(refreshTelemetryUI, 200);
+      log('Entered Driving Mode [BETA].');
+    }
+
+    function exitDrivingMode() {
+      inDriveMode = false;
+      heldKeys.clear();
+      clearInterval(driveLoop);
+      clearInterval(pollLoop);
+      clearInterval(telemetryLoop);
+      driveView.classList.remove('active');
+      editorView.classList.remove('hidden');
+      driveControlsDrawer.classList.remove('open');
+      driveSettingsDrawer.classList.remove('open');
+      log('Exited Driving Mode.');
+    }
+
+    btnDriveMode.addEventListener('click', () => {
+      if (!inDriveMode) enterDrivingMode();
+      else exitDrivingMode();
+    });
+
+    document.getElementById('btnExitDrive').addEventListener('click', exitDrivingMode);
+    document.getElementById('btnDriveControls').addEventListener('click', () => {
+      renderControlsPopup();
+      driveControlsDrawer.classList.add('open');
+    });
+    document.getElementById('btnCloseDriveControls').addEventListener('click', () => {
+      driveControlsDrawer.classList.remove('open');
+    });
+
+    document.getElementById('btnDriveSettings').addEventListener('click', () => {
+      renderSettingsUI();
+      driveSettingsDrawer.classList.add('open');
+    });
+    document.getElementById('btnCloseDriveSettings').addEventListener('click', () => {
+      listeningAction = null;
+      driveSettingsDrawer.classList.remove('open');
+    });
+
+    layoutColsEl.addEventListener('change', (e) => {
+      layoutCols = Number(e.target.value);
+      saveDrivePrefs();
+      renderDriveGrid();
+    });
+
+    document.getElementById('btnResetBinds').addEventListener('click', () => {
+      keybinds = Object.assign({}, DEFAULT_BINDS);
+      listeningAction = null;
+      saveDrivePrefs();
+      renderSettingsUI();
+      renderControlsPopup();
+      refreshTelemetryUI();
+    });
+
+    document.getElementById('btnDriveTakeoff').addEventListener('click', () => triggerFlightAction('takeoff'));
+    document.getElementById('btnDriveLand').addEventListener('click', () => triggerFlightAction('land'));
+    document.getElementById('btnDriveStop').addEventListener('click', () => triggerFlightAction('estop'));
+
+    window.addEventListener('keydown', (e) => {
+      if (listeningAction) {
+        e.preventDefault();
+        keybinds[listeningAction] = e.code;
+        listeningAction = null;
+        saveDrivePrefs();
+        renderSettingsUI();
+        renderControlsPopup();
+        refreshTelemetryUI();
+        return;
+      }
+
+      if (!inDriveMode || driveSettingsDrawer.classList.contains('open')) return;
+      if (Object.values(keybinds).includes(e.code)) e.preventDefault();
+
+      if (!heldKeys.has(e.code)) {
+        for (const [action, code] of Object.entries(keybinds)) {
+          if (code === e.code && !['throttleUp','throttleDown','yawLeft','yawRight','pitchForward','pitchBack','rollLeft','rollRight'].includes(action)) {
+            triggerFlightAction(action);
+          }
+        }
+      }
+      heldKeys.add(e.code);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      heldKeys.delete(e.code);
     });
 
     render();
