@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#EFE7FC" />
+  <title>Camera</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Text:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       AUTHENTIC ANDROID 16 MATERIAL 3 EXPRESSIVE TOKENS
+       ========================================================================== */
+    :root {
+      --m3-bg: #efe7fc;
+      --m3-surface: #fbf7ff;
+      --m3-surface-bright: #ffffff;
+      --m3-tonal: #e0ceff;
+      --m3-tonal-hover: #d5beff;
+      --m3-on-tonal: #2f1759;
+      --m3-tonal-soft: #f1e8ff;
+      --m3-primary: #6642a3;
+      --m3-on-primary: #ffffff;
+      --m3-primary-deep: #341660;
+      --m3-coral: #ff8c82;
+      --m3-on-coral: #4a110e;
+      --m3-berry: #9b283b;
+      --m3-on-berry: #ffffff;
+      --m3-text: #251347;
+      --m3-text-muted: #6b588e;
+
+      --font-m3: 'Google Sans Text', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --spring-morph: cubic-bezier(0.32, 1.45, 0.54, 1);
+      --ease-m3: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--m3-bg);
+      color: var(--m3-text);
+      font-family: var(--font-m3);
+      overflow-x: hidden;
+    }
+
+    .m3-screen {
+      width: 100%;
+      max-width: 1060px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px 16px 26px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-content: center;
+    }
+
+    @media (min-width: 880px) {
+      .m3-screen {
+        grid-template-columns: 1.32fr 0.95fr;
+        align-items: stretch;
+        padding: 28px 32px;
+        gap: 22px;
+      }
+    }
+
+    .col-feed, .col-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ==========================================================================
+       1. LIVE VIDEO SURFACE (CLEAN ROUNDED MATERIAL 3 CONTAINER)
+       ========================================================================== */
+    .video-surface-card {
+      background: var(--m3-surface);
+      border-radius: 36px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #1b112c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #liveStreamImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      position: relative;
+      z-index: 2;
+    }
+
+    #captureCanvas {
+      display: none;
+    }
+
+    .shutter-blink {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+      transition: opacity 0.26s ease-out;
+    }
+    .shutter-blink.active {
+      opacity: 0.9;
+      transition: none;
+    }
+
+    /* ==========================================================================
+       4. FLOATING MATERIAL 3 EXPRESSIVE PILL TOOLBAR (SNAPSHOT + RECORD/PAUSE)
+       ========================================================================== */
+    .toolbar-cluster {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .floating-pill-bar {
+      background: var(--m3-surface-bright);
+      border-radius: 999px;
+      padding: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .m3-pill-btn {
+      height: 52px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 999px;
+      font-family: var(--font-m3);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition:
+        border-radius 0.34s var(--spring-morph),
+        transform 0.18s var(--spring-morph),
+        background-color 0.2s var(--ease-m3),
+        color 0.2s var(--ease-m3);
+    }
+    .m3-pill-btn:active {
+      transform: scale(0.94);
+      border-radius: 18px;
+    }
+
+    .btn-tonal-lilac {
+      background: var(--m3-tonal);
+      color: var(--m3-on-tonal);
+    }
+    .btn-tonal-lilac:hover {
+      background: var(--m3-tonal-hover);
+    }
+
+    .btn-coral {
+      background: var(--m3-coral);
+      color: var(--m3-on-coral);
+    }
+    .btn-coral:hover {
+      filter: brightness(0.97);
+    }
+
+    .rec-live-group {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .rec-live-group.visible {
+      display: inline-flex;
+    }
+
+    .rec-time-chip {
+      height: 52px;
+      padding: 0 18px;
+      border-radius: 20px;
+      background: var(--m3-berry);
+      color: var(--m3-on-berry);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 0.22s;
+    }
+    .rec-time-chip.paused {
+      background: var(--m3-primary);
+    }
+
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: recPulse 1.05s infinite ease-in-out;
+    }
+    .rec-time-chip.paused .rec-dot {
+      animation: none;
+      opacity: 0.65;
+    }
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(0.75); }
+    }
+
+    .m3-squircle-icon {
+      width: 56px;
+      height: 56px;
+      border: none;
+      border-radius: 20px;
+      background: var(--m3-tonal-soft);
+      color: var(--m3-on-tonal);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-radius 0.3s var(--spring-morph), transform 0.16s var(--spring-morph), background-color 0.2s;
+      flex-shrink: 0;
+    }
+    .m3-squircle-icon:hover {
+      background: var(--m3-tonal);
+    }
+    .m3-squircle-icon:active {
+      transform: scale(0.92);
+      border-radius: 28px;
+    }
+
+    /* ==========================================================================
+       2. MATERIAL 3 EXPRESSIVE PTZ WHEEL WITH SCALLOPED COOKIE JOYSTICK
+       ========================================================================== */
+    .expressive-card {
+      background: var(--m3-surface);
+      border-radius: 36px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .ptz-pad {
+      position: relative;
+      width: 256px;
+      height: 256px;
+      border-radius: 50%;
+      background: var(--m3-tonal-soft);
+      display: grid;
+      place-items: center;
+      touch-action: none;
+    }
+
+    .ptz-petal {
+      position: absolute;
+      width: 62px;
+      height: 62px;
+      border: none;
+      border-radius: 999px;
+      background: var(--m3-tonal);
+      color: var(--m3-on-tonal);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: none;
+      transition:
+        border-radius 0.28s var(--spring-morph),
+        background-color 0.18s var(--ease-m3),
+        color 0.18s var(--ease-m3),
+        transform 0.16s var(--spring-morph);
+    }
+    .ptz-petal:hover {
+      background: var(--m3-tonal-hover);
+    }
+    .ptz-petal.pressed, .ptz-petal:active {
+      background: var(--m3-primary);
+      color: var(--m3-on-primary);
+      border-radius: 20px;
+    }
+
+    .ptz-petal.diag {
+      width: 42px;
+      height: 42px;
+      background: var(--m3-surface-bright);
+      color: var(--m3-text-muted);
+    }
+    .ptz-petal.diag.pressed, .ptz-petal.diag:active {
+      background: var(--m3-primary);
+      color: var(--m3-on-primary);
+      border-radius: 14px;
+    }
+
+    .ptz-up    { top: 12px; left: 50%; transform: translateX(-50%); }
+    .ptz-down  { bottom: 12px; left: 50%; transform: translateX(-50%); }
+    .ptz-left  { left: 12px; top: 50%; transform: translateY(-50%); }
+    .ptz-right { right: 12px; top: 50%; transform: translateY(-50%); }
+
+    .ptz-up.pressed, .ptz-up:active       { transform: translateX(-50%) scale(0.93); }
+    .ptz-down.pressed, .ptz-down:active   { transform: translateX(-50%) scale(0.93); }
+    .ptz-left.pressed, .ptz-left:active   { transform: translateY(-50%) scale(0.93); }
+    .ptz-right.pressed, .ptz-right:active { transform: translateY(-50%) scale(0.93); }
+
+    .ptz-ul { top: 40px; left: 40px; }
+    .ptz-ur { top: 40px; right: 40px; }
+    .ptz-dl { bottom: 40px; left: 40px; }
+    .ptz-dr { bottom: 40px; right: 40px; }
+
+    .cookie-puck {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      border: none;
+      background: transparent;
+      color: var(--m3-on-primary);
+      display: grid;
+      place-items: center;
+      cursor: grab;
+      touch-action: none;
+      z-index: 4;
+      transition: transform 0.24s var(--spring-morph);
+    }
+    .cookie-puck:active {
+      cursor: grabbing;
+    }
+    .cookie-puck svg.cookie-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      fill: var(--m3-primary-deep);
+      transition: fill 0.2s, transform 0.4s var(--spring-morph);
+    }
+    .cookie-puck:hover svg.cookie-bg {
+      fill: var(--m3-primary);
+      transform: rotate(15deg);
+    }
+    .cookie-puck svg.cookie-icon {
+      position: relative;
+      z-index: 2;
+      width: 26px;
+      height: 26px;
+      fill: #ffffff;
+    }
+
+    /* M3 Expressive Connected Button Group */
+    .m3-connected-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
+
+    .m3-seg-btn {
+      height: 44px;
+      border: none;
+      background: var(--m3-tonal-soft);
+      color: var(--m3-on-tonal);
+      font-family: var(--font-m3);
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition:
+        border-radius 0.28s var(--spring-morph),
+        background-color 0.18s var(--ease-m3),
+        color 0.18s var(--ease-m3);
+    }
+    .m3-seg-btn:first-child {
+      border-radius: 999px 10px 10px 999px;
+    }
+    .m3-seg-btn:last-child {
+      border-radius: 10px 999px 999px 10px;
+    }
+    .m3-seg-btn.active {
+      background: var(--m3-primary);
+      color: var(--m3-on-primary);
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       3. SOUND TOGGLE MORPHING PILL + M3 EXPRESSIVE WAVY SLIDER
+       ========================================================================== */
+    .audio-expressive-card {
+      background: var(--m3-surface);
+      border-radius: 36px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .m3-morph-tile {
+      width: 100%;
+      height: 76px;
+      border: none;
+      border-radius: 999px;
+      padding: 0 26px;
+      font-family: var(--font-m3);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      background: var(--m3-tonal);
+      color: var(--m3-on-tonal);
+      transition:
+        border-radius 0.36s var(--spring-morph),
+        background-color 0.22s var(--ease-m3),
+        color 0.22s var(--ease-m3),
+        transform 0.16s var(--spring-morph);
+    }
+    .m3-morph-tile:hover {
+      background: var(--m3-tonal-hover);
+    }
+    .m3-morph-tile:active {
+      transform: scale(0.96);
+    }
+    .m3-morph-tile.active {
+      background: var(--m3-primary);
+      color: var(--m3-on-primary);
+      border-radius: 24px;
+    }
+
+    .m3-wavy-slider-wrap {
+      position: relative;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    #wavySliderCanvas {
+      width: 100%;
+      height: 36px;
+      display: block;
+      pointer-events: none;
+    }
+
+    #volumeInput {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* ==========================================================================
+       MATERIAL 3 EXPRESSIVE SETTINGS BOTTOM SHEET
+       ========================================================================== */
+    .sheet-scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(37, 19, 71, 0.32);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s var(--ease-m3);
+    }
+    .sheet-scrim.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .m3-sheet {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%) translateY(105%);
+      width: 100%;
+      max-width: 500px;
+      background: var(--m3-surface);
+      border-radius: 36px 36px 0 0;
+      padding: 14px 24px 28px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.32s var(--ease-m3);
+    }
+    .m3-sheet.open {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sheet-pill-handle {
+      width: 38px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--m3-tonal);
+      margin: 0 auto 4px;
+    }
+
+    .m3-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .m3-field label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--m3-text-muted);
+      padding-left: 4px;
+    }
+    .m3-field input, .m3-field select {
+      height: 48px;
+      border-radius: 18px;
+      border: none;
+      background: var(--m3-tonal-soft);
+      color: var(--m3-text);
+      padding: 0 16px;
+      font-family: var(--font-m3);
+      font-size: 14.5px;
+      font-weight: 500;
+      outline: none;
+    }
+    .m3-field input:focus, .m3-field select:focus {
+      box-shadow: 0 0 0 2.5px var(--m3-primary);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .m3-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--m3-primary-deep);
+      color: #ffffff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 140;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s var(--spring-morph), opacity 0.22s;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .m3-toast.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="m3-screen">
+    <!-- LEFT: 1. LIVE VIDEO + 4. FLOATING PILL TOOLBAR (SNAPSHOT & RECORD/PAUSE) -->
+    <div class="col-feed">
+      <section class="video-surface-card">
+        <div class="video-frame" id="videoFrame">
+          <div class="shutter-blink" id="shutterBlink"></div>
+          <img id="liveStreamImg" alt="" />
+          <canvas id="captureCanvas" width="640" height="480"></canvas>
+        </div>
+
+        <!-- Material 3 Expressive Floating Pill Toolbar -->
+        <div class="toolbar-cluster">
+          <div class="floating-pill-bar">
+            <!-- Snapshot Pill -->
+            <button class="m3-pill-btn btn-tonal-lilac" id="snapshotBtn">
+              <svg viewBox="0 0 24 24"><path d="M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6ZM20 5h-3.2l-1.6-1.8A1.5 1.5 0 0 0 14.1 3H9.9c-.42 0-.82.18-1.1.5L7.2 5H4a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 4 20h16a2.5 2.5 0 0 0 2.5-2.5v-10A2.5 2.5 0 0 0 20 5Zm-8 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
+              Snapshot
+            </button>
+
+            <!-- Start Recording Pill -->
+            <button class="m3-pill-btn btn-coral" id="startRecBtn">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>
+              Record
+            </button>
+
+            <!-- Active Recording Morphing Pills (Timer + Pause/Resume + Save) -->
+            <div class="rec-live-group" id="recLiveGroup">
+              <div class="rec-time-chip" id="recTimeChip">
+                <span class="rec-dot"></span>
+                <span id="recTimerText">00:00</span>
+              </div>
+              <button class="m3-pill-btn btn-tonal-lilac" id="pauseRecBtn" style="padding:0 18px;">
+                <span id="pauseRecText">Pause</span>
+              </button>
+              <button class="m3-pill-btn btn-coral" id="stopRecBtn" style="padding:0 18px;">
+                Save
+              </button>
+            </div>
+          </div>
+
+          <!-- Minimal M3 Expressive Squircle Gear Button -->
+          <button class="m3-squircle-icon" id="openSettingsBtn" title="Camera Address Settings">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/></svg>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT: 2. PTZ WHEEL + 3. SOUND TOGGLE -->
+    <div class="col-controls">
+      <!-- 2. MATERIAL 3 EXPRESSIVE PTZ WHEEL -->
+      <section class="expressive-card">
+        <div class="ptz-pad" id="ptzPad">
+          <button class="ptz-petal ptz-up" data-cmd="0" data-stop="1" aria-label="Up">
+            <svg viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+          </button>
+          <button class="ptz-petal ptz-down" data-cmd="2" data-stop="3" aria-label="Down">
+            <svg viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+          </button>
+          <button class="ptz-petal ptz-left" data-cmd="4" data-stop="5" aria-label="Left">
+            <svg viewBox="0 0 24 24"><path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>
+          </button>
+          <button class="ptz-petal ptz-right" data-cmd="6" data-stop="7" aria-label="Right">
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+          </button>
+
+          <button class="ptz-petal diag ptz-ul" data-cmd="90" data-stop="1" aria-label="Up Left">
+            <svg viewBox="0 0 24 24" style="width:17px;height:17px;"><path d="M17 17 7 7m0 0v8m0-8h8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+          </button>
+          <button class="ptz-petal diag ptz-ur" data-cmd="91" data-stop="1" aria-label="Up Right">
+            <svg viewBox="0 0 24 24" style="width:17px;height:17px;"><path d="M7 17 17 7m0 0v8m0-8H9" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+          </button>
+          <button class="ptz-petal diag ptz-dl" data-cmd="92" data-stop="1" aria-label="Down Left">
+            <svg viewBox="0 0 24 24" style="width:17px;height:17px;"><path d="M17 7 7 17m0 0V9m0 8h8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+          </button>
+          <button class="ptz-petal diag ptz-dr" data-cmd="93" data-stop="1" aria-label="Down Right">
+            <svg viewBox="0 0 24 24" style="width:17px;height:17px;"><path d="M7 7l10 10m0 0V9m0 8H9" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+          </button>
+
+          <!-- Signature M3 Expressive 12-Scallop Cookie Center Joystick / Home -->
+          <button class="cookie-puck" id="cookieJoystick" title="Drag to steer • Tap to center">
+            <svg class="cookie-bg" viewBox="0 0 100 100">
+              <path d="M50 3 C55 3 58 8 63 9 C68 10 73 7 77 10 C81 13 80 19 84 23 C88 27 94 26 96 31 C98 36 93 41 94 46 C95 51 100 55 98 60 C96 65 90 66 88 71 C86 76 89 82 85 85 C81 88 75 86 71 89 C67 92 66 98 61 98 C56 98 53 93 48 93 C43 93 39 98 34 97 C29 96 29 90 25 87 C21 84 15 86 12 82 C9 78 12 72 10 67 C8 62 2 61 2 56 C2 51 7 47 7 42 C7 37 2 33 4 28 C6 23 12 24 16 20 C20 16 19 10 23 8 C27 6 32 9 37 8 C42 7 45 3 50 3 Z"/>
+            </svg>
+            <svg class="cookie-icon" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3.6"/>
+              <path d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm0 15.6A6.6 6.6 0 1 1 18.6 12 6.6 6.6 0 0 1 12 18.6Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="m3-connected-group">
+          <button class="m3-seg-btn" id="stepToggleBtn">Step</button>
+          <button class="m3-seg-btn" id="hPatrolBtn">H-Scan</button>
+          <button class="m3-seg-btn" id="vPatrolBtn">V-Scan</button>
+        </div>
+      </section>
+
+      <!-- 3. CAMERA MIC SOUND TOGGLE + M3 EXPRESSIVE WAVY SLIDER -->
+      <section class="audio-expressive-card">
+        <button class="m3-morph-tile" id="soundToggleBtn">
+          <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z"/></svg>
+          <span id="soundBtnLabel">Sound</span>
+        </button>
+
+        <div class="m3-wavy-slider-wrap">
+          <canvas id="wavySliderCanvas" width="420" height="36"></canvas>
+          <input type="range" id="volumeInput" min="0" max="180" value="100" aria-label="Volume" />
+        </div>
+        <audio id="fallbackAudioEl" style="display:none;"></audio>
+      </section>
+    </div>
+  </main>
+
+  <!-- Minimal Camera Settings Bottom Sheet -->
+  <div class="sheet-scrim" id="sheetScrim"></div>
+  <aside class="m3-sheet" id="settingsSheet">
+    <div class="sheet-pill-handle"></div>
+    <div class="m3-field">
+      <label for="camUrlInput">Camera Address</label>
+      <input id="camUrlInput" type="text" value="https://mate-wakeserver.mora-draconis.ts.net:8443/" />
+    </div>
+    <div class="row-2">
+      <div class="m3-field">
+        <label for="camUserInput">Username</label>
+        <input id="camUserInput" type="text" value="admin" />
+      </div>
+      <div class="m3-field">
+        <label for="camPassInput">Password</label>
+        <input id="camPassInput" type="password" value="" placeholder="(empty)" />
+      </div>
+    </div>
+    <div class="m3-field">
+      <label for="streamModeSelect">Stream Source</label>
+      <select id="streamModeSelect">
+        <option value="auto">Auto (videostream.cgi → snapshot.cgi)</option>
+        <option value="snapshot">Snapshot Stream (snapshot.cgi)</option>
+      </select>
+    </div>
+    <div class="row-2">
+      <button class="m3-seg-btn" id="flipBtn" style="border-radius:16px;">Flip Vertical</button>
+      <button class="m3-seg-btn" id="mirrorBtn" style="border-radius:16px;">Mirror Horizontal</button>
+    </div>
+    <button class="m3-pill-btn" id="applySettingsBtn" style="background:var(--m3-primary); color:#fff; width:100%;">
+      Apply
+    </button>
+  </aside>
+
+  <div class="m3-toast" id="m3Toast"></div>
+
+  <script>
+    /* ==========================================================================
+       IMA-ADPCM 4-BIT @ 8000 HZ DECODER (FOR DIRECT / ANDROID WEBVIEW AUDIO)
+       ========================================================================== */
+    const IMA_INDEX_TABLE = new Int8Array([-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8]);
+    const IMA_STEP_TABLE = new Int16Array([
+      7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
+      50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230,
+      253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+      1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327,
+      3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442,
+      11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767
+    ]);
+
+    function decodeImaNibble(nibble, st) {
+      const step = IMA_STEP_TABLE[st.index];
+      let diff = step >> 3;
+      if (nibble & 1) diff += step >> 2;
+      if (nibble & 2) diff += step >> 1;
+      if (nibble & 4) diff += step;
+      st.predictor += (nibble & 8) ? -diff : diff;
+      if (st.predictor > 32767) st.predictor = 32767;
+      else if (st.predictor < -32768) st.predictor = -32768;
+      st.index += IMA_INDEX_TABLE[nibble & 0x0f];
+      if (st.index < 0) st.index = 0;
+      else if (st.index > 88) st.index = 88;
+      return st.predictor;
+    }
+
+    function decodeImaBlock(bytes, st) {
+      const out = new Float32Array(bytes.length * 2);
+      let j = 0;
+      for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i];
+        out[j++] = decodeImaNibble(b & 0x0f, st) / 32768.0;
+        out[j++] = decodeImaNibble((b >> 4) & 0x0f, st) / 32768.0;
+      }
+      return out;
+    }
+
+    /* ==========================================================================
+       PURE STANDALONE STATE (ZERO BRIDGE)
+       ========================================================================== */
+    const state = {
+      camUrl: localStorage.getItem('m3_camUrl') || 'http://192.168.68.77:81',
+      camUser: localStorage.getItem('m3_camUser') ?? 'admin',
+      camPass: localStorage.getItem('m3_camPass') ?? '',
+      streamMode: localStorage.getItem('m3_streamMode') || 'auto',
+
+      directPollTimer: null,
+
+      // PTZ
+      stepMode: false,
+      activeStopCmd: null,
+      hPatrol: false,
+      vPatrol: false,
+      flipBits: 0,
+
+      // Audio Listen
+      isListening: false,
+      listenAbort: null,
+      audioCtx: null,
+      gainNode: null,
+      recAudioDest: null,
+      nextPlayTime: 0,
+      volume: 1.0,
+      wavePhase: 0,
+
+      // Recording
+      mediaRecorder: null,
+      recStream: null,
+      recChunks: [],
+      recCanvasLoop: null,
+      recStartMs: 0,
+      recPausedAccumMs: 0,
+      recPauseBeganMs: 0,
+      recUiTimer: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const liveImg = $('liveStreamImg');
+    const capCanvas = $('captureCanvas');
+    const capCtx = capCanvas.getContext('2d');
+    const fallbackAudio = $('fallbackAudioEl');
+
+    function toast(msg) {
+      const el = $('m3Toast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('visible'), 2500);
+    }
+
+    /* ==========================================================================
+       DIRECT CAMERA URL BUILDER (GOAHEAD-WEBS NATIVE QUERY FORMAT)
+       ========================================================================== */
+    function buildDirectUrl(cgiPath, params = {}) {
+      const base = state.camUrl.replace(/\/index1?\.html?$/i, '').replace(/\/+$/, '');
+      const cleanPath = cgiPath.startsWith('/') ? cgiPath : '/' + cgiPath;
+      // loginuse & loginpas MUST come first for GoAhead-Webs CGI buffer compatibility
+      const parts = [
+        `loginuse=${encodeURIComponent(state.camUser)}`,
+        `loginpas=${encodeURIComponent(state.camPass)}`
+      ];
+      for (const [k, v] of Object.entries(params)) {
+        parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+      }
+      return `${base}${cleanPath}?${parts.join('&')}`;
+    }
+
+    async function sendDirectCgi(cgiPath, params = {}) {
+      const url = buildDirectUrl(cgiPath, params);
+      try {
+        await fetch(url, { mode: 'no-cors', cache: 'no-store', credentials: 'include' });
+      } catch {
+        const ping = new Image();
+        ping.src = url;
+      }
+    }
+
+    /* ==========================================================================
+       1. DIRECT LIVE VIDEO FEED (NO BRIDGE)
+       ========================================================================== */
+    function startSnapshotPolling() {
+      clearTimeout(state.directPollTimer);
+      const tick = () => {
+        liveImg.onload = () => {
+          state.directPollTimer = setTimeout(tick, 100);
+        };
+        liveImg.onerror = () => {
+          state.directPollTimer = setTimeout(tick, 1200);
+        };
+        liveImg.src = buildDirectUrl('/snapshot.cgi', { t: Date.now() });
+      };
+      tick();
+    }
+
+    function connectLiveStream() {
+      clearTimeout(state.directPollTimer);
+      liveImg.onload = null;
+      liveImg.onerror = null;
+      // Omit crossorigin attribute so browser/WebView never blocks GoAhead-Webs MJPEG stream
+      liveImg.removeAttribute('crossorigin');
+
+      // Warm up camera CGI session just like index1.htm (<script src="./login.cgi">)
+      sendDirectCgi('/login.cgi');
+
+      if (state.streamMode === 'snapshot') {
+        startSnapshotPolling();
+        return;
+      }
+
+      liveImg.onerror = () => {
+        // Automatic fallback to snapshot.cgi rapid stream if videostream.cgi is occupied
+        startSnapshotPolling();
+      };
+      liveImg.src = buildDirectUrl('/videostream.cgi');
+    }
+
+    /* ==========================================================================
+       2. PTZ CONTROL WHEEL + 12-SCALLOP COOKIE JOYSTICK
+       ========================================================================== */
+    async function beginPtz(cmd, stopCmd) {
+      if (state.stepMode) {
+        await sendDirectCgi('/decoder_control.cgi', { command: cmd, onestep: 1 });
+        setTimeout(() => sendDirectCgi('/decoder_control.cgi', { command: stopCmd, onestep: 0 }), 250);
+        return;
+      }
+      state.activeStopCmd = stopCmd;
+      await sendDirectCgi('/decoder_control.cgi', { command: cmd, onestep: 0 });
+    }
+
+    async function endPtz() {
+      if (state.activeStopCmd !== null) {
+        const stopCmd = state.activeStopCmd;
+        state.activeStopCmd = null;
+        await sendDirectCgi('/decoder_control.cgi', { command: stopCmd, onestep: 0 });
+      }
+    }
+
+    document.querySelectorAll('.ptz-petal').forEach((btn) => {
+      const cmd = btn.dataset.cmd;
+      const stop = btn.dataset.stop;
+      const release = () => {
+        btn.classList.remove('pressed');
+        endPtz();
+      };
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('pressed');
+        beginPtz(cmd, stop);
+      });
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    // Scalloped Cookie Joystick (360-degree drag OR tap to center)
+    (() => {
+      const puck = $('cookieJoystick');
+      let sx = 0;
+      let sy = 0;
+      let dragging = false;
+      let activeOctant = null;
+
+      const OCTANTS = [
+        { cmd: '6',  stop: '7' }, // Right
+        { cmd: '93', stop: '1' }, // Down-Right
+        { cmd: '2',  stop: '3' }, // Down
+        { cmd: '92', stop: '1' }, // Down-Left
+        { cmd: '4',  stop: '5' }, // Left
+        { cmd: '90', stop: '1' }, // Up-Left
+        { cmd: '0',  stop: '1' }, // Up
+        { cmd: '91', stop: '1' }  // Up-Right
+      ];
+
+      puck.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        puck.setPointerCapture(e.pointerId);
+        sx = e.clientX;
+        sy = e.clientY;
+        dragging = true;
+        activeOctant = null;
+        puck.style.transition = 'none';
+      });
+
+      puck.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        let dx = e.clientX - sx;
+        let dy = e.clientY - sy;
+        const dist = Math.hypot(dx, dy);
+        const maxR = 54;
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        puck.style.transform = `translate(${dx}px, ${dy}px)`;
+
+        if (dist > 22) {
+          const oct = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+          if (oct !== activeOctant) {
+            activeOctant = oct;
+            beginPtz(OCTANTS[oct].cmd, OCTANTS[oct].stop);
+          }
+        } else if (activeOctant !== null) {
+          activeOctant = null;
+          endPtz();
+        }
+      });
+
+      const finish = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const dist = Math.hypot(e.clientX - sx, e.clientY - sy);
+        puck.style.transition = 'transform 0.28s var(--spring-morph)';
+        puck.style.transform = 'translate(0, 0)';
+        if (activeOctant !== null) {
+          activeOctant = null;
+          endPtz();
+        } else if (dist < 10) {
+          sendDirectCgi('/decoder_control.cgi', { command: 25, onestep: 0 });
+        }
+      };
+
+      puck.addEventListener('pointerup', finish);
+      puck.addEventListener('pointercancel', finish);
+    })();
+
+    // Keyboard Arrow Keys
+    const KEY_MAP = {
+      ArrowUp:    { cmd: '0', stop: '1', sel: '.ptz-up' },
+      ArrowDown:  { cmd: '2', stop: '3', sel: '.ptz-down' },
+      ArrowLeft:  { cmd: '4', stop: '5', sel: '.ptz-left' },
+      ArrowRight: { cmd: '6', stop: '7', sel: '.ptz-right' }
+    };
+    let heldKey = null;
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      const k = KEY_MAP[e.key];
+      if (k && heldKey !== e.key) {
+        e.preventDefault();
+        heldKey = e.key;
+        document.querySelector(k.sel)?.classList.add('pressed');
+        beginPtz(k.cmd, k.stop);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = KEY_MAP[e.key];
+      if (k && heldKey === e.key) {
+        e.preventDefault();
+        heldKey = null;
+        document.querySelector(k.sel)?.classList.remove('pressed');
+        endPtz();
+      }
+    });
+
+    $('stepToggleBtn').addEventListener('click', () => {
+      state.stepMode = !state.stepMode;
+      $('stepToggleBtn').classList.toggle('active', state.stepMode);
+    });
+    $('hPatrolBtn').addEventListener('click', () => {
+      state.hPatrol = !state.hPatrol;
+      $('hPatrolBtn').classList.toggle('active', state.hPatrol);
+      sendDirectCgi('/decoder_control.cgi', { command: state.hPatrol ? 28 : 29, onestep: 0 });
+    });
+    $('vPatrolBtn').addEventListener('click', () => {
+      state.vPatrol = !state.vPatrol;
+      $('vPatrolBtn').classList.toggle('active', state.vPatrol);
+      sendDirectCgi('/decoder_control.cgi', { command: state.vPatrol ? 26 : 27, onestep: 0 });
+    });
+
+    /* ==========================================================================
+       MATERIAL 3 EXPRESSIVE WAVY TRACK VOLUME SLIDER
+       ========================================================================== */
+    function renderWavySlider() {
+      const cvs = $('wavySliderCanvas');
+      const rect = cvs.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(200, Math.floor(rect.width));
+      const h = 36;
+      if (cvs.width !== w * dpr || cvs.height !== h * dpr) {
+        cvs.width = w * dpr;
+        cvs.height = h * dpr;
+      }
+      const c = cvs.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, h);
+
+      const pad = 12;
+      const usable = w - pad * 2;
+      const ratio = Number($('volumeInput').value) / 180;
+      const thumbX = pad + usable * ratio;
+      const cy = h / 2;
+      const gap = 10;
+
+      if (thumbX - gap > pad) {
+        c.beginPath();
+        c.strokeStyle = '#6642a3';
+        c.lineWidth = 6;
+        c.lineCap = 'round';
+        const amp = state.isListening ? 4.2 : 0;
+        for (let x = pad; x <= thumbX - gap; x += 2) {
+          const y = cy + Math.sin((x * 0.17) - state.wavePhase) * amp;
+          if (x === pad) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+
+      if (thumbX + gap < w - pad) {
+        c.beginPath();
+        c.strokeStyle = '#e2d2fc';
+        c.lineWidth = 6;
+        c.lineCap = 'round';
+        c.moveTo(thumbX + gap, cy);
+        c.lineTo(w - pad, cy);
+        c.stroke();
+      }
+
+      c.beginPath();
+      c.fillStyle = '#6642a3';
+      c.arc(w - pad, cy, 2.6, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#6642a3';
+      c.beginPath();
+      c.roundRect(thumbX - 3.5, cy - 12, 7, 24, 4);
+      c.fill();
+
+      if (state.isListening) {
+        state.wavePhase += 0.12;
+        requestAnimationFrame(renderWavySlider);
+      }
+    }
+    window.addEventListener('resize', renderWavySlider);
+    $('volumeInput').addEventListener('input', (e) => {
+      state.volume = Number(e.target.value) / 100;
+      if (state.gainNode) state.gainNode.gain.value = state.volume;
+      fallbackAudio.volume = Math.min(1, state.volume);
+      if (!state.isListening) renderWavySlider();
+    });
+
+    /* ==========================================================================
+       3. TOGGLE SOUND (DIRECT ADPCM STREAM DECODER FOR WEBVIEW + AUDIO FALLBACK)
+       ========================================================================== */
+    function initAudioCtx() {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AC();
+        state.gainNode = state.audioCtx.createGain();
+        state.gainNode.gain.value = state.volume;
+
+        const hp = state.audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 110;
+
+        const lp = state.audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 3700;
+
+        state.recAudioDest = state.audioCtx.createMediaStreamDestination();
+
+        hp.connect(lp);
+        lp.connect(state.gainNode);
+        state.gainNode.connect(state.audioCtx.destination);
+        state.gainNode.connect(state.recAudioDest);
+        state.audioEntry = hp;
+      }
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+    }
+
+    function playPcmChunk(samples) {
+      if (!state.audioCtx || !samples.length) return;
+      const buf = state.audioCtx.createBuffer(1, samples.length, 8000);
+      buf.getChannelData(0).set(samples);
+      const src = state.audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(state.audioEntry);
+
+      const now = state.audioCtx.currentTime;
+      if (state.nextPlayTime < now + 0.03 || state.nextPlayTime > now + 0.5) {
+        state.nextPlayTime = now + 0.08;
+      }
+      src.start(state.nextPlayTime);
+      state.nextPlayTime += buf.duration;
+    }
+
+    function findMagic(buf) {
+      for (let i = 0; i <= buf.length - 4; i++) {
+        if (buf[i] === 0x55 && buf[i + 1] === 0xaa && buf[i + 2] === 0x15 && buf[i + 3] === 0xa8) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    async function startListening() {
+      initAudioCtx();
+      stopListening();
+
+      state.isListening = true;
+      state.nextPlayTime = 0;
+      $('soundToggleBtn').classList.add('active');
+      $('soundBtnLabel').textContent = 'Mute';
+      requestAnimationFrame(renderWavySlider);
+
+      const ctrl = new AbortController();
+      state.listenAbort = ctrl;
+      const audioUrl = buildDirectUrl('/audiostream.cgi');
+
+      try {
+        // Works directly in Android WebView (with CORS/universal access enabled in WebViewClient)
+        const res = await fetch(audioUrl, {
+          signal: ctrl.signal,
+          cache: 'no-store',
+          credentials: 'include'
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+        const reader = res.body.getReader();
+        let rolling = new Uint8Array(0);
+        const fallbackState = { predictor: 0, index: 0 };
+        let hasMagic = false;
+
+        while (!ctrl.signal.aborted) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value || !value.length) continue;
+
+          const next = new Uint8Array(rolling.length + value.length);
+          next.set(rolling, 0);
+          next.set(value, rolling.length);
+          rolling = next;
+
+          let idx = findMagic(rolling);
+          if (idx !== -1) {
+            hasMagic = true;
+            while (idx !== -1) {
+              if (idx > 0) rolling = rolling.slice(idx);
+              if (rolling.length < 32) break;
+              const v = new DataView(rolling.buffer, rolling.byteOffset, rolling.byteLength);
+              const len = v.getUint32(16, true);
+              if (len === 0 || len > 8192) {
+                rolling = rolling.slice(4);
+                idx = findMagic(rolling);
+                continue;
+              }
+              if (rolling.length < 32 + len) break;
+              const pred = v.getInt16(28, true);
+              const stepIdx = Math.max(0, Math.min(88, v.getInt16(30, true)));
+              const payload = rolling.slice(32, 32 + len);
+              rolling = rolling.slice(32 + len);
+
+              playPcmChunk(decodeImaBlock(payload, { predictor: pred, index: stepIdx }));
+              idx = findMagic(rolling);
+            }
+          } else if (!hasMagic && rolling.length >= 1024) {
+            const block = rolling.slice(0, 512);
+            rolling = rolling.slice(512);
+            playPcmChunk(decodeImaBlock(block, fallbackState));
+          }
+        }
+      } catch {
+        if (ctrl.signal.aborted) return;
+        // Fallback to native <audio> element (cross-origin media tag requires no CORS headers)
+        try {
+          fallbackAudio.src = audioUrl;
+          fallbackAudio.volume = Math.min(1, state.volume);
+          await fallbackAudio.play();
+        } catch {
+          stopListening();
+          toast('Desktop browser CORS blocked raw ADPCM — enable CORS in your Android WebView');
+        }
+      }
+    }
+
+    function stopListening() {
+      state.isListening = false;
+      if (state.listenAbort) {
+        state.listenAbort.abort();
+        state.listenAbort = null;
+      }
+      fallbackAudio.pause();
+      fallbackAudio.removeAttribute('src');
+      $('soundToggleBtn').classList.remove('active');
+      $('soundBtnLabel').textContent = 'Sound';
+      renderWavySlider();
+    }
+
+    $('soundToggleBtn').addEventListener('click', () => {
+      if (state.isListening) stopListening();
+      else startListening();
+    });
+
+    /* ==========================================================================
+       4. SNAPSHOT & STREAM RECORDING (START -> PAUSE / RESUME -> SAVE, NO BRIDGE)
+       ========================================================================== */
+    function stamp() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function canReadLiveImgPixels() {
+      try {
+        if (!liveImg.naturalWidth) return false;
+        capCanvas.width = liveImg.naturalWidth;
+        capCanvas.height = liveImg.naturalHeight;
+        capCtx.drawImage(liveImg, 0, 0);
+        capCtx.getImageData(0, 0, 1, 1);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    $('snapshotBtn').addEventListener('click', async () => {
+      const blink = $('shutterBlink');
+      blink.classList.add('active');
+      requestAnimationFrame(() => setTimeout(() => blink.classList.remove('active'), 65));
+
+      const snapUrl = buildDirectUrl('/snapshot.cgi', { t: Date.now() });
+
+      // 1. Try direct fetch blob (works in Android WebView with CORS enabled)
+      try {
+        const res = await fetch(snapUrl, { cache: 'no-store', credentials: 'include' });
+        if (res.ok) {
+          const blob = await res.blob();
+          downloadBlob(blob, `Snapshot_${stamp()}.jpg`);
+          toast('Snapshot saved');
+          return;
+        }
+      } catch {}
+
+      // 2. Try untainted canvas readback
+      if (canReadLiveImgPixels()) {
+        capCanvas.toBlob((blob) => {
+          if (blob) {
+            downloadBlob(blob, `Snapshot_${stamp()}.jpg`);
+            toast('Snapshot saved');
+          }
+        }, 'image/jpeg', 0.94);
+        return;
+      }
+
+      // 3. Pure cross-origin browser fallback: open direct camera snapshot.cgi
+      window.open(snapUrl, '_blank');
+    });
+
+    function pumpDirectImgToCanvas() {
+      if (!state.mediaRecorder || state.mediaRecorder.state === 'inactive') return;
+      if (state.mediaRecorder.state === 'recording' && liveImg.naturalWidth > 0) {
+        try {
+          if (capCanvas.width !== liveImg.naturalWidth || capCanvas.height !== liveImg.naturalHeight) {
+            capCanvas.width = liveImg.naturalWidth;
+            capCanvas.height = liveImg.naturalHeight;
+          }
+          capCtx.drawImage(liveImg, 0, 0);
+        } catch {}
+      }
+      state.recCanvasLoop = setTimeout(pumpDirectImgToCanvas, 50);
+    }
+
+    function updateRecClock() {
+      const rec = state.mediaRecorder;
+      if (!rec) return;
+      const elapsed = rec.state === 'paused'
+        ? (state.recPauseBeganMs - state.recStartMs - state.recPausedAccumMs)
+        : (Date.now() - state.recStartMs - state.recPausedAccumMs);
+      const sec = Math.max(0, Math.floor(elapsed / 1000));
+      $('recTimerText').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    $('startRecBtn').addEventListener('click', async () => {
+      let captureStream = null;
+      let usingCanvasPump = false;
+
+      // Path 1: Direct Canvas Capture (works silently in Android WebView when CORS/universal access is enabled)
+      if (canReadLiveImgPixels()) {
+        captureStream = capCanvas.captureStream(20);
+        usingCanvasPump = true;
+        if (state.recAudioDest) {
+          const aTracks = state.recAudioDest.stream.getAudioTracks();
+          if (aTracks.length) captureStream.addTrack(aTracks[0]);
+        }
+      } else if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+        // Path 2: Bridgeless Desktop Browser Fallback (Tab/Region Capture cropped to the video frame)
+        try {
+          captureStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { preferCurrentTab: true },
+            audio: true,
+            preferCurrentTab: true,
+            selfBrowserSurface: 'include'
+          });
+          const [vTrack] = captureStream.getVideoTracks();
+          if (vTrack && window.CropTarget && typeof vTrack.cropTo === 'function') {
+            try {
+              const cropTarget = await CropTarget.fromElement($('videoFrame'));
+              await vTrack.cropTo(cropTarget);
+            } catch {}
+          }
+          vTrack.addEventListener('ended', () => {
+            if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+              state.mediaRecorder.stop();
+            }
+          });
+        } catch {
+          toast('Recording canceled');
+          return;
+        }
+      } else {
+        toast('Enable WebView CORS headers to record stream directly');
+        return;
+      }
+
+      const mimes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+      const mimeType = mimes.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+
+      try {
+        const rec = mimeType ? new MediaRecorder(captureStream, { mimeType }) : new MediaRecorder(captureStream);
+        state.mediaRecorder = rec;
+        state.recStream = captureStream;
+        state.recChunks = [];
+        state.recStartMs = Date.now();
+        state.recPausedAccumMs = 0;
+        state.recPauseBeganMs = 0;
+
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.recChunks.push(e.data);
+        };
+
+        rec.onstop = () => {
+          clearTimeout(state.recCanvasLoop);
+          clearInterval(state.recUiTimer);
+          if (!usingCanvasPump && state.recStream) {
+            state.recStream.getTracks().forEach((t) => t.stop());
+          }
+          state.recStream = null;
+
+          const ext = (rec.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(state.recChunks, { type: rec.mimeType || 'video/webm' });
+          downloadBlob(blob, `Recording_${stamp()}.${ext}`);
+          toast('Recording saved');
+
+          state.mediaRecorder = null;
+          $('startRecBtn').style.display = 'inline-flex';
+          $('recLiveGroup').classList.remove('visible');
+          $('recTimeChip').classList.remove('paused');
+        };
+
+        rec.start(250);
+        if (usingCanvasPump) pumpDirectImgToCanvas();
+        state.recUiTimer = setInterval(updateRecClock, 250);
+
+        $('startRecBtn').style.display = 'none';
+        $('recLiveGroup').classList.add('visible');
+        $('pauseRecText').textContent = 'Pause';
+        $('recTimerText').textContent = '00:00';
+      } catch {
+        toast('Unable to start recorder');
+      }
+    });
+
+    $('pauseRecBtn').addEventListener('click', () => {
+      const rec = state.mediaRecorder;
+      if (!rec) return;
+      if (rec.state === 'recording') {
+        rec.pause();
+        state.recPauseBeganMs = Date.now();
+        $('pauseRecText').textContent = 'Resume';
+        $('recTimeChip').classList.add('paused');
+      } else if (rec.state === 'paused') {
+        rec.resume();
+        state.recPausedAccumMs += Date.now() - state.recPauseBeganMs;
+        $('pauseRecText').textContent = 'Pause';
+        $('recTimeChip').classList.remove('paused');
+      }
+    });
+
+    $('stopRecBtn').addEventListener('click', () => {
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+    });
+
+    /* ==========================================================================
+       SETTINGS BOTTOM SHEET
+       ========================================================================== */
+    function closeSheet() {
+      $('sheetScrim').classList.remove('open');
+      $('settingsSheet').classList.remove('open');
+    }
+
+    $('openSettingsBtn').addEventListener('click', () => {
+      $('camUrlInput').value = state.camUrl;
+      $('camUserInput').value = state.camUser;
+      $('camPassInput').value = state.camPass;
+      $('streamModeSelect').value = state.streamMode;
+      $('sheetScrim').classList.add('open');
+      $('settingsSheet').classList.add('open');
+    });
+
+    $('sheetScrim').addEventListener('click', closeSheet);
+
+    $('flipBtn').addEventListener('click', () => {
+      state.flipBits ^= 1;
+      $('flipBtn').classList.toggle('active', (state.flipBits & 1) !== 0);
+      sendDirectCgi('/camera_control.cgi', { param: 5, value: state.flipBits });
+    });
+
+    $('mirrorBtn').addEventListener('click', () => {
+      state.flipBits ^= 2;
+      $('mirrorBtn').classList.toggle('active', (state.flipBits & 2) !== 0);
+      sendDirectCgi('/camera_control.cgi', { param: 5, value: state.flipBits });
+    });
+
+    $('applySettingsBtn').addEventListener('click', () => {
+      let url = $('camUrlInput').value.trim() || 'http://192.168.68.77:81';
+      if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
+      url = url.replace(/\/index1?\.html?$/i, '').replace(/\/+$/, '');
+
+      state.camUrl = url;
+      state.camUser = $('camUserInput').value.trim();
+      state.camPass = $('camPassInput').value;
+      state.streamMode = $('streamModeSelect').value;
+
+      localStorage.setItem('m3_camUrl', state.camUrl);
+      localStorage.setItem('m3_camUser', state.camUser);
+      localStorage.setItem('m3_camPass', state.camPass);
+      localStorage.setItem('m3_streamMode', state.streamMode);
+
+      closeSheet();
+      connectLiveStream();
+      if (state.isListening) startListening();
+    });
+
+    // Boot
+    renderWavySlider();
+    connectLiveStream();
+  </script>
+</body>
+</html>
